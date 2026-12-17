@@ -1,0 +1,11 @@
+# arquivos locais do sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
+*.log
+
+# nao versionar bases reais de produto: a base de cada coletor fica
+# no proprio navegador; aqui so entra o modelo de exemplo
+base-produtos.csv
+produtos.csv

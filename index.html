@@ -1,0 +1,2862 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>VerAI — Espelho de Palete</title>
+<meta name="claude:search" content="VerAI e um gerador de espelhos de identificacao de paletes para estoque: uma folha A4 em paisagem com descricao do produto, SKU, quantidade e endereco em letras enormes, para colar no palete. Serve a varias empresas, cada uma com seu nome no cabecalho. Tem base de produtos importada de planilha CSV, leitura de codigo de barras, historico de impressoes e previa da folha em tamanho real. Tambem chamado de etiqueta de palete, ficha de palete ou cartao de identificacao de estoque." />
+<meta name="description" content="VerAI — gerador de espelhos de identificação de paletes em folha A4 paisagem, para qualquer empresa." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" />
+
+<link rel="manifest" href="./manifest.webmanifest" />
+<meta name="theme-color" content="#0b2545" />
+<link rel="icon" href="./favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="./icons/favicon-32.png" sizes="32x32" />
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="VerAI" />
+<meta name="format-detection" content="telephone=no" />
+
+<style>
+/* =========================================================================
+   ESPELHO DE PALETE — sistema visual
+   Cores, espaços e sombras em tokens; modo claro e escuro.
+   A folha (.folha) tem medidas de papel e NÃO muda com o tema.
+   ========================================================================= */
+
+/* ---------------------------------------------------------- 1. TOKENS --- */
+:root{
+  /* tinta institucional */
+  --ink-900:#061426;
+  --ink-800:#0b2545;
+  --ink-700:#123a68;
+  --ink-600:#1b548f;
+  --ink-500:#2c74bd;
+
+  /* destaque */
+  --amber:#ffb020;
+  --amber-600:#ef9d06;
+  --amber-700:#c87f00;
+  --amber-ghost:#fff6e3;
+
+  /* superfícies */
+  --page:#e9eef5;
+  --page-2:#dfe7f1;
+  --surface:#ffffff;
+  --surface-2:#f4f7fb;
+  --surface-3:#e9eff7;
+  --overlay:rgba(6,20,38,.58);
+
+  /* traços */
+  --line:#d3dce8;
+  --line-2:#bccbdc;
+  --ring:rgba(27,84,143,.26);
+
+  /* texto */
+  --text:#0c1a2b;
+  --text-2:#3f5267;
+  --text-3:#6a7c92;
+  --on-dark:#ffffff;
+  --on-dark-2:#a9c0dc;
+
+  /* estado */
+  --ok:#0e7a47;
+  --ok-bg:#e6f6ee;
+  --danger:#c71f1f;
+  --danger-bg:#fdefef;
+  --warn:#9a6400;
+
+  /* forma */
+  --r-sm:9px;
+  --r-md:13px;
+  --r-lg:18px;
+  --r-pill:999px;
+
+  /* profundidade */
+  --sh-1:0 1px 2px rgba(10,30,56,.07), 0 1px 1px rgba(10,30,56,.04);
+  --sh-2:0 2px 4px rgba(10,30,56,.06), 0 6px 16px rgba(10,30,56,.08);
+  --sh-3:0 10px 24px rgba(10,30,56,.12), 0 2px 6px rgba(10,30,56,.08);
+  --sh-4:0 24px 60px rgba(6,20,38,.30), 0 6px 18px rgba(6,20,38,.18);
+  --sh-paper:0 1px 2px rgba(10,30,56,.16), 0 16px 40px rgba(10,30,56,.20);
+
+  /* alvo de toque mínimo no coletor */
+  --tap:58px;
+
+  --fonte:'Inter','Segoe UI',system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+
+/* ------------------------------------------------------ modo escuro ----- */
+:root[data-tema="escuro"]{
+  --page:#070f1b;
+  --page-2:#0a1627;
+  --surface:#101e33;
+  --surface-2:#16263e;
+  --surface-3:#1d3049;
+  --overlay:rgba(2,7,14,.72);
+
+  --line:#24405f;
+  --line-2:#315479;
+  --ring:rgba(90,163,235,.34);
+
+  --text:#eaf1fa;
+  --text-2:#a9bed6;
+  --text-3:#7e94ad;
+
+  --ok:#3ddc92;
+  --ok-bg:#0d2f22;
+  --danger:#ff7676;
+  --danger-bg:#331417;
+  --warn:#ffcb63;
+  --amber-ghost:#2a2005;
+
+  --sh-1:0 1px 2px rgba(0,0,0,.4);
+  --sh-2:0 2px 6px rgba(0,0,0,.45);
+  --sh-3:0 12px 28px rgba(0,0,0,.5);
+  --sh-4:0 26px 64px rgba(0,0,0,.62);
+  --sh-paper:0 18px 44px rgba(0,0,0,.6);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+html{-webkit-text-size-adjust:100%}
+
+body{
+  font-family:var(--fonte);
+  background:
+    radial-gradient(1200px 600px at 12% -5%, var(--page-2), transparent 60%),
+    var(--page);
+  background-attachment:fixed;
+  color:var(--text);
+  line-height:1.45;
+  min-height:100vh;
+  overflow-wrap:anywhere;
+  font-feature-settings:'cv05' 1,'ss01' 1;
+  transition:background-color .25s ease,color .25s ease;
+}
+
+button,input,textarea,select{font-family:inherit}
+
+::selection{background:var(--ink-600);color:#fff}
+
+/* ícones ------------------------------------------------------------ */
+.sprite{display:none}
+.ico{
+  width:1.15em;height:1.15em;flex:none;
+  fill:none;stroke:currentColor;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.ico-lg{width:1.5em;height:1.5em}
+
+/* foco visível e consistente em tudo que recebe teclado */
+:where(a,button,input,textarea,select,[tabindex]):focus-visible{
+  outline:3px solid var(--ink-500);
+  outline-offset:2px;
+  border-radius:var(--r-sm);
+}
+
+/* ----------------------------------------------- 2. BARRA SUPERIOR ------ */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:11px 16px;
+  padding-top:calc(11px + env(safe-area-inset-top));
+  background:linear-gradient(135deg,var(--ink-900),var(--ink-800) 55%,var(--ink-700));
+  color:var(--on-dark);
+  box-shadow:0 1px 0 rgba(255,255,255,.07) inset, 0 6px 22px rgba(6,20,38,.28);
+}
+
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto;min-width:0}
+.brand-logo{
+  width:42px;height:42px;flex:none;border-radius:12px;
+  background:linear-gradient(150deg,var(--amber),var(--amber-600));
+  color:var(--ink-900);
+  display:grid;place-items:center;
+  box-shadow:0 2px 0 rgba(0,0,0,.22), 0 6px 14px rgba(255,176,32,.28);
+}
+.brand-logo .ico{width:24px;height:24px;stroke-width:2.1}
+.brand-txt{min-width:0}
+.brand-txt strong{
+  display:block;font-size:1.08rem;font-weight:800;
+  letter-spacing:-.01em;line-height:1.2;
+}
+.brand-txt span{
+  display:block;font-size:.72rem;color:var(--on-dark-2);
+  letter-spacing:.09em;text-transform:uppercase;font-weight:600;
+}
+
+.top-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tbtn{
+  display:inline-flex;align-items:center;gap:8px;
+  min-height:44px;padding:0 14px;white-space:nowrap;
+  background:rgba(255,255,255,.10);
+  color:var(--on-dark);
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:var(--r-sm);
+  font-size:.9rem;font-weight:650;cursor:pointer;
+  transition:background .16s,border-color .16s,transform .08s;
+}
+.tbtn:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.3)}
+.tbtn:active{transform:translateY(1px)}
+.tbtn[hidden]{display:none}
+.tbtn.quadrado{padding:0;width:44px;justify-content:center}
+.tbtn.destaque{
+  background:linear-gradient(150deg,var(--amber),var(--amber-600));
+  color:#3a2500;border-color:transparent;font-weight:800;
+  box-shadow:0 2px 0 rgba(0,0,0,.2);
+}
+.tbtn.destaque:hover{filter:brightness(1.06)}
+.badge{
+  background:rgba(255,255,255,.2);color:var(--on-dark);
+  border-radius:var(--r-pill);padding:2px 9px;
+  font-size:.74rem;font-weight:800;font-variant-numeric:tabular-nums;
+  min-width:24px;text-align:center;
+}
+.tbtn.destaque .badge{background:rgba(0,0,0,.18);color:#3a2500}
+
+/* ------------------------------------------- 3. FAIXA DE MODO LINK ------ */
+.faixa-teste{
+  display:flex;align-items:center;gap:13px;
+  max-width:1680px;margin:16px auto -2px;padding:13px 16px;
+  background:var(--amber-ghost);
+  border:1px solid var(--amber);
+  border-left:5px solid var(--amber);
+  border-radius:var(--r-md);
+  font-size:.9rem;line-height:1.5;color:var(--text-2);
+  box-shadow:var(--sh-1);
+}
+@media (max-width:1050px){ .faixa-teste{margin:12px 12px 0} }
+.faixa-teste[hidden]{display:none}
+.faixa-teste .ft-ic{color:var(--warn);display:flex;flex:none}
+.faixa-teste .ft-ic .ico{width:22px;height:22px}
+.faixa-teste p{flex:1;min-width:0}
+.faixa-teste b{color:var(--text)}
+.faixa-teste button{
+  flex:none;display:grid;place-items:center;
+  width:36px;height:36px;border-radius:var(--r-sm);
+  border:0;background:rgba(0,0,0,.07);color:var(--text-2);cursor:pointer;
+}
+.faixa-teste button:hover{background:rgba(0,0,0,.13)}
+
+/* -------------------------------------------------------- 4. LAYOUT ---- */
+.app{
+  display:grid;
+  grid-template-columns:clamp(380px,30vw,440px) minmax(0,1fr);
+  gap:22px;
+  max-width:1680px;
+  margin:0 auto;
+  padding:20px;
+  padding-bottom:calc(28px + env(safe-area-inset-bottom));
+  align-items:start;
+}
+@media (max-width:1050px){
+  .app{grid-template-columns:minmax(0,1fr);padding:14px;gap:16px}
+}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--r-lg);
+  box-shadow:var(--sh-2);
+}
+.painel{padding:18px}
+@media (min-width:1051px){ .painel{position:sticky;top:88px} }
+
+/* ---------------------------------------------------- 5. FORMULÁRIO ---- */
+.campo{margin-bottom:15px;position:relative}
+.campo > label{
+  display:block;margin-bottom:7px;
+  font-size:.74rem;font-weight:800;
+  color:var(--text-2);letter-spacing:.11em;text-transform:uppercase;
+}
+.campo > label .opc{
+  color:var(--text-3);font-weight:600;letter-spacing:.02em;text-transform:none;
+}
+
+.entrada{
+  width:100%;
+  font-family:inherit;
+  min-height:var(--tap);
+  padding:12px 15px;
+  background:var(--surface);
+  border:1.5px solid var(--line-2);
+  border-radius:var(--r-md);
+  font-size:1.22rem;font-weight:650;
+  color:var(--text);
+  box-shadow:var(--sh-1) inset;
+  transition:border-color .16s,box-shadow .16s,background .16s;
+}
+.entrada::placeholder{color:var(--text-3);font-weight:500;font-size:.98rem}
+.entrada:focus{
+  outline:none;
+  border-color:var(--ink-500);
+  box-shadow:0 0 0 4px var(--ring);
+  background:var(--surface);
+}
+.entrada.mono{font-variant-numeric:tabular-nums;letter-spacing:.03em}
+textarea.entrada{resize:vertical;min-height:86px;font-size:1.02rem;line-height:1.4;font-weight:600}
+
+/* erro */
+.campo.erro > label{color:var(--danger)}
+.campo.erro .entrada{border-color:var(--danger);background:var(--danger-bg)}
+.campo.erro .msg-erro{display:flex}
+.msg-erro{
+  display:none;align-items:center;gap:6px;
+  margin-top:6px;color:var(--danger);font-size:.83rem;font-weight:700;
+}
+.msg-erro .ico{width:15px;height:15px}
+@keyframes tremer{
+  0%,100%{transform:translateX(0)}
+  18%{transform:translateX(-7px)} 38%{transform:translateX(7px)}
+  58%{transform:translateX(-4px)} 78%{transform:translateX(4px)}
+}
+.campo.tremer{animation:tremer .34s cubic-bezier(.36,.07,.19,.97)}
+
+.linha-dupla{display:grid;grid-template-columns:1.45fr 1fr;gap:12px}
+.ajuda{margin-top:6px;font-size:.8rem;color:var(--text-3);line-height:1.45}
+
+/* SKU + câmera */
+.input-grupo{display:flex;gap:9px}
+.input-grupo .entrada{flex:1;min-width:0}
+.btn-ico{
+  flex:none;display:grid;place-items:center;
+  width:var(--tap);min-height:var(--tap);
+  background:linear-gradient(170deg,var(--ink-700),var(--ink-800));
+  color:#fff;border:0;border-radius:var(--r-md);
+  cursor:pointer;box-shadow:var(--sh-2);
+  transition:filter .16s,transform .08s;
+}
+.btn-ico .ico{width:25px;height:25px}
+.btn-ico:hover{filter:brightness(1.15)}
+.btn-ico:active{transform:translateY(1px)}
+
+/* quantidade / cópias */
+.stepper{display:flex;gap:7px}
+.stepper .entrada{
+  flex:1;min-width:0;text-align:center;
+  font-size:1.38rem;padding:12px 4px;font-weight:750;
+}
+.stepper button{
+  flex:none;display:grid;place-items:center;
+  width:46px;min-height:var(--tap);
+  background:var(--surface-2);color:var(--ink-600);
+  border:1.5px solid var(--line);border-radius:var(--r-md);
+  cursor:pointer;transition:background .14s,border-color .14s;
+}
+.stepper button .ico{width:20px;height:20px;stroke-width:2.6}
+.stepper button:hover{background:var(--surface-3);border-color:var(--line-2)}
+:root[data-tema="escuro"] .stepper button{color:#9ec9f5;border-color:var(--line-2)}
+.stepper button:active{transform:translateY(1px)}
+
+/* sugestões */
+.sugestoes{
+  position:absolute;z-index:30;left:0;right:0;top:100%;margin-top:6px;
+  background:var(--surface);
+  border:1px solid var(--line-2);
+  border-radius:var(--r-md);
+  box-shadow:var(--sh-3);
+  max-height:300px;overflow:auto;
+  animation:surgir .14s ease;
+}
+@keyframes surgir{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.sugestoes[hidden]{display:none}
+.sug{
+  display:block;width:100%;text-align:left;
+  padding:11px 14px;border:0;background:none;cursor:pointer;
+  border-bottom:1px solid var(--line);
+}
+.sug:last-child{border-bottom:0}
+.sug:hover,.sug.ativa{background:var(--surface-3)}
+.sug b{
+  display:block;font-size:1rem;font-weight:800;color:var(--ink-600);
+  font-variant-numeric:tabular-nums;letter-spacing:.02em;
+}
+:root[data-tema="escuro"] .sug b{color:#7fb6f0}
+.sug span{
+  display:block;font-size:.84rem;color:var(--text-3);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* aviso de SKU */
+.aviso{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  margin-top:9px;padding:10px 12px;
+  background:var(--amber-ghost);
+  border:1px solid var(--amber);
+  border-radius:var(--r-md);
+  font-size:.86rem;font-weight:700;color:var(--warn);
+}
+.aviso[hidden]{display:none}
+.aviso.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.aviso button{
+  margin-left:auto;padding:9px 13px;
+  background:var(--ink-800);color:#fff;border:0;
+  border-radius:var(--r-sm);font-size:.84rem;font-weight:800;cursor:pointer;
+}
+.aviso button:hover{background:var(--ink-700)}
+
+/* ---------------------------------------------------------- 6. BOTÕES -- */
+.acoes{display:flex;flex-direction:column;gap:11px;margin-top:20px}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  min-height:var(--tap);padding:12px 18px;
+  border:0;border-radius:var(--r-md);
+  font-size:1.02rem;font-weight:750;cursor:pointer;
+  transition:filter .16s,transform .08s,background .16s;
+}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none !important}
+
+.btn-imprimir{
+  min-height:88px;
+  font-size:1.5rem;font-weight:850;letter-spacing:.05em;
+  background:linear-gradient(165deg,#ffc14d,var(--amber) 45%,var(--amber-600));
+  color:#2e1d00;
+  box-shadow:0 5px 0 var(--amber-700), var(--sh-3);
+}
+.btn-imprimir .ico{width:32px;height:32px;stroke-width:2.1}
+.btn-imprimir:hover{filter:brightness(1.05)}
+.btn-imprimir:active{box-shadow:0 1px 0 var(--amber-700);transform:translateY(4px)}
+.btn-imprimir[disabled]{box-shadow:0 5px 0 var(--amber-700)}
+
+.btn-escuro{
+  background:linear-gradient(170deg,var(--ink-700),var(--ink-800));
+  color:#fff;box-shadow:var(--sh-2);
+}
+.btn-escuro:hover{filter:brightness(1.18)}
+.btn-claro{
+  background:var(--surface-2);color:var(--text);
+  border:1.5px solid var(--line-2);
+}
+.btn-claro:hover{background:var(--surface-3)}
+.btn-perigo{background:var(--danger);color:#fff}
+
+.acoes-linha{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.dica-print{
+  margin-top:1px;text-align:center;
+  font-size:.8rem;color:var(--text-3);line-height:1.5;
+}
+.dica-print b{color:var(--text-2)}
+
+/* --------------------------------------------------------- 7. PRÉVIA --- */
+.previa-topo{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;
+}
+.previa-topo h2{
+  font-size:.82rem;font-weight:800;color:var(--text-2);
+  letter-spacing:.13em;text-transform:uppercase;
+}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:var(--r-pill);
+  background:var(--surface);border:1px solid var(--line);
+  font-size:.76rem;font-weight:700;color:var(--text-2);
+  font-variant-numeric:tabular-nums;
+}
+.chip .ico{width:14px;height:14px}
+.chip.off{background:var(--danger-bg);border-color:var(--danger);color:var(--danger)}
+
+.folha-wrap{
+  position:relative;width:100%;overflow:hidden;
+  border-radius:var(--r-md);
+}
+
+/* =========================================================================
+   8. A FOLHA — 297 × 210 mm reais, reduzida na tela por transform.
+   NÃO depende do tema: papel é sempre branco com tinta preta.
+   As medidas abaixo espelham o gerador de PDF — mexer aqui exige mexer lá.
+   ========================================================================= */
+.folha{
+  width:297mm;
+  height:209.6mm;
+  padding:5mm;
+  background:#fff;
+  color:#000;
+  display:flex;flex-direction:column;gap:2.6mm;
+  overflow:hidden;
+  transform-origin:top left;
+  font-family:var(--fonte);
+  box-shadow:var(--sh-paper);
+}
+
+.sh-topo{
+  height:8.4mm;flex:none;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:0.7mm solid #0b2545;
+  padding-bottom:1mm;
+}
+.sh-marca{
+  display:flex;align-items:center;gap:2.5mm;
+  font-size:4.6mm;font-weight:800;letter-spacing:.2em;color:#0b2545;
+  text-transform:uppercase;      /* igual ao gerador de PDF */
+}
+.sh-marca i[hidden]{display:none}
+.sh-marca i{
+  font-style:normal;
+  background:#0b2545;color:#fff;
+  border-radius:1.4mm;padding:.6mm 2mm;
+  font-size:3.5mm;font-weight:800;letter-spacing:.13em;
+}
+.sh-meta{
+  font-size:3.8mm;font-weight:650;color:#334155;
+  font-variant-numeric:tabular-nums;
+}
+
+.sh-bloco{
+  display:flex;flex-direction:column;overflow:hidden;min-width:0;
+  border:0.7mm solid #0b2545;
+  border-radius:2mm;
+}
+.sh-cap{
+  flex:none;
+  background:#0b2545;color:#fff;
+  padding:1.1mm 2.6mm;
+  font-size:4.1mm;font-weight:800;letter-spacing:.15em;
+  text-transform:uppercase;white-space:nowrap;overflow:hidden;
+}
+.sh-fit{
+  flex:1;min-height:0;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+  padding:1.5mm 2.5mm;
+}
+.sh-val{
+  width:100%;text-align:center;
+  font-weight:900;line-height:1.02;color:#000;
+  letter-spacing:-.015em;
+  text-wrap:balance;
+}
+.sh-val.num{font-variant-numeric:tabular-nums;letter-spacing:.01em;overflow-wrap:anywhere}
+.sh-val .un{
+  font-size:.42em;font-weight:800;letter-spacing:.1em;
+  margin-left:.22em;color:#334155;white-space:nowrap;
+}
+
+.sh-linha{display:flex;gap:2.6mm;min-width:0}
+.sh-desc {flex:30 1 0;min-height:0}
+.sh-meio {flex:34 1 0;min-height:0}
+.sh-baixo{flex:36 1 0;min-height:0}
+.sh-meio .sh-sku{flex:1.35;min-width:0}
+.sh-meio .sh-qtd{flex:1;min-width:0}
+.sh-baixo .sh-end{flex:1;min-width:0}
+
+.sh-qr{
+  flex:none;width:52mm;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:1.2mm;padding:2mm;
+  border:0.7mm solid #0b2545;border-radius:2mm;
+}
+.sh-qr img{width:40mm;height:40mm;display:block;image-rendering:pixelated}
+.sh-qr figcaption{font-size:3.1mm;font-weight:800;letter-spacing:.12em;color:#334155}
+.folha.sem-qr .sh-qr{display:none}
+
+/* ----------------------------------------------------- 9. IMPRESSÃO ---- */
+#print-root{display:none}
+
+@page{ size:A4 landscape; margin:0; }
+
+@media print{
+  html,body{
+    width:297mm;background:#fff;margin:0;padding:0;
+  }
+  body > *{display:none !important}
+  #print-root{display:block !important}
+  #print-root .folha{
+    transform:none !important;
+    box-shadow:none !important;
+    margin:0 !important;
+    break-inside:avoid;page-break-inside:avoid;
+    break-after:page;page-break-after:always;
+  }
+  #print-root .folha:last-child{break-after:auto;page-break-after:auto}
+  *{
+    -webkit-print-color-adjust:exact !important;
+    print-color-adjust:exact !important;
+  }
+}
+
+/* --------------------------------------------------------- 10. MODAIS -- */
+.modal{
+  position:fixed;inset:0;z-index:100;
+  display:flex;align-items:center;justify-content:center;
+  padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));
+  background:var(--overlay);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  animation:aparecer .16s ease;
+}
+@keyframes aparecer{from{opacity:0}to{opacity:1}}
+.modal[hidden]{display:none}
+.modal-cx{
+  display:flex;flex-direction:column;overflow:hidden;
+  width:100%;max-width:660px;max-height:92vh;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--r-lg);
+  box-shadow:var(--sh-4);
+  animation:subir .2s cubic-bezier(.2,.9,.3,1.1);
+}
+@keyframes subir{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+.modal-cx.larga{max-width:860px}
+.modal-topo{
+  flex:none;display:flex;align-items:center;gap:12px;
+  padding:15px 16px;
+  background:linear-gradient(135deg,var(--ink-800),var(--ink-700));
+  color:#fff;
+}
+.modal-topo h3{
+  display:flex;align-items:center;gap:10px;
+  margin-right:auto;font-size:1.06rem;font-weight:750;letter-spacing:-.01em;
+}
+.modal-topo h3 .ico{width:21px;height:21px}
+.fechar{
+  flex:none;display:grid;place-items:center;
+  width:42px;height:42px;
+  background:rgba(255,255,255,.14);color:#fff;
+  border:0;border-radius:var(--r-sm);cursor:pointer;
+  transition:background .14s;
+}
+.fechar:hover{background:rgba(255,255,255,.26)}
+.fechar[hidden]{display:none}
+.modal-corpo{flex:1;overflow:auto;padding:18px}
+.modal-rodape{
+  flex:none;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;
+  padding:13px 16px;
+  background:var(--surface-2);
+  border-top:1px solid var(--line);
+}
+
+/* base de produtos */
+.base-stats{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  margin-bottom:16px;padding:14px 16px;
+  background:linear-gradient(135deg,var(--surface-2),var(--surface-3));
+  border:1px solid var(--line);border-radius:var(--r-md);
+}
+.base-stats .n{
+  font-size:2.2rem;font-weight:850;line-height:1;color:var(--ink-600);
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+}
+:root[data-tema="escuro"] .base-stats .n{color:#7fb6f0}
+.base-stats .t{font-size:.82rem;font-weight:650;color:var(--text-3)}
+
+.bloco-import{
+  margin-bottom:16px;padding:16px;
+  background:var(--surface-2);
+  border:1.5px dashed var(--line-2);
+  border-radius:var(--r-md);
+}
+.bloco-import h4{
+  display:flex;align-items:center;gap:8px;margin-bottom:7px;
+  font-size:.95rem;font-weight:750;color:var(--text);
+}
+.bloco-import p{margin-bottom:12px;font-size:.86rem;color:var(--text-2);line-height:1.55}
+.bloco-import code{
+  padding:1px 7px;border-radius:5px;
+  background:var(--surface-3);color:var(--ink-600);
+  font-family:ui-monospace,Consolas,monospace;font-size:.85em;font-weight:600;
+}
+:root[data-tema="escuro"] .bloco-import code{color:#8ec2f5}
+.import-botoes{display:flex;gap:10px;flex-wrap:wrap}
+.import-botoes .btn{flex:1;min-width:180px;font-size:.95rem}
+
+.busca-base{
+  width:100%;min-height:50px;margin-bottom:12px;padding:11px 14px;
+  background:var(--surface);
+  border:1.5px solid var(--line-2);border-radius:var(--r-md);
+  font-size:1rem;color:var(--text);
+}
+.busca-base:focus{outline:none;border-color:var(--ink-500);box-shadow:0 0 0 4px var(--ring)}
+
+.lista{
+  border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;
+  background:var(--surface);
+}
+.lista-item{
+  display:flex;align-items:center;gap:12px;
+  padding:11px 13px;border-bottom:1px solid var(--line);
+}
+.lista-item:last-child{border-bottom:0}
+.lista-item:nth-child(even){background:var(--surface-2)}
+.li-txt{flex:1;min-width:0}
+.li-txt b{
+  display:block;font-size:.98rem;font-weight:800;color:var(--text);
+  font-variant-numeric:tabular-nums;letter-spacing:.02em;
+}
+.li-txt span{display:block;font-size:.84rem;color:var(--text-3);line-height:1.4}
+.li-meta{
+  font-size:.76rem;color:var(--text-3);white-space:nowrap;text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.mini{
+  display:inline-flex;align-items:center;gap:6px;
+  min-height:42px;padding:9px 13px;
+  border:0;border-radius:var(--r-sm);
+  font-size:.85rem;font-weight:750;cursor:pointer;white-space:nowrap;
+  transition:filter .14s,background .14s;
+}
+.mini .ico{width:16px;height:16px}
+.mini:hover{filter:brightness(1.08)}
+.mini.azul{background:var(--ink-700);color:#fff}
+.mini.cinza{background:var(--surface-3);color:var(--text)}
+.mini.vermelho{background:var(--danger-bg);color:var(--danger)}
+
+.vazio{
+  padding:30px 14px;text-align:center;
+  color:var(--text-3);font-size:.93rem;line-height:1.6;
+}
+.vazio .ic{
+  display:grid;place-items:center;
+  width:54px;height:54px;margin:0 auto 12px;
+  border-radius:50%;background:var(--surface-3);color:var(--text-3);
+}
+.vazio .ic .ico{width:26px;height:26px}
+
+/* câmera */
+#leitor{
+  width:100%;min-height:260px;overflow:hidden;
+  background:#000;border-radius:var(--r-md);
+}
+#leitor video{width:100% !important;display:block}
+.cam-dica{
+  margin-top:12px;text-align:center;
+  font-size:.88rem;color:var(--text-2);line-height:1.55;
+}
+
+/* instalação */
+.aba-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.aba-nav button{
+  padding:10px 14px;
+  background:var(--surface);color:var(--text-2);
+  border:1.5px solid var(--line-2);border-radius:var(--r-sm);
+  font-size:.88rem;font-weight:750;cursor:pointer;transition:all .14s;
+}
+.aba-nav button[aria-selected="true"]{
+  background:var(--ink-700);color:#fff;border-color:var(--ink-700);
+}
+.aba[hidden]{display:none}
+.passos{list-style:none;counter-reset:p}
+.passos li{
+  counter-increment:p;position:relative;
+  padding:11px 0 11px 44px;
+  font-size:.96rem;line-height:1.55;
+  border-bottom:1px solid var(--line);
+}
+.passos li:last-child{border-bottom:0}
+.passos li::before{
+  content:counter(p);position:absolute;left:0;top:10px;
+  display:grid;place-items:center;
+  width:30px;height:30px;border-radius:50%;
+  background:var(--ink-700);color:#fff;
+  font-size:.86rem;font-weight:800;
+}
+
+/* configurações */
+.opcao{
+  display:flex;align-items:center;gap:14px;
+  padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer;
+}
+.opcao:last-of-type{border-bottom:0}
+.opcao input{width:24px;height:24px;flex:none;accent-color:var(--ink-600);cursor:pointer}
+.opcao .o-txt b{display:block;font-size:.97rem;font-weight:750;color:var(--text)}
+.opcao .o-txt span{display:block;font-size:.84rem;color:var(--text-3);line-height:1.45}
+
+.nota{
+  margin-top:14px;padding:12px 14px;
+  background:var(--surface-2);
+  border-left:4px solid var(--ink-500);
+  border-radius:var(--r-sm);
+  font-size:.87rem;color:var(--text-2);line-height:1.6;
+}
+.nota b{color:var(--text)}
+.nota code{
+  padding:1px 6px;border-radius:4px;background:var(--surface-3);
+  font-family:ui-monospace,Consolas,monospace;font-size:.9em;
+}
+
+/* ---------------------------------------------------------- 11. TOAST -- */
+#toast{
+  position:fixed;left:50%;bottom:28px;z-index:200;
+  display:flex;align-items:center;gap:10px;
+  max-width:92vw;padding:14px 22px;
+  background:var(--ink-800);color:#fff;
+  border-radius:var(--r-md);
+  box-shadow:var(--sh-4);
+  font-size:1rem;font-weight:700;text-align:left;
+  transform:translateX(-50%) translateY(150%);
+  transition:transform .3s cubic-bezier(.2,.9,.3,1.25);
+  pointer-events:none;
+}
+#toast.ver{transform:translateX(-50%) translateY(0)}
+#toast.erro{background:var(--danger)}
+#toast.ok{background:var(--ok)}
+:root[data-tema="escuro"] #toast.ok{color:#042014}
+#toast .ico{width:20px;height:20px;flex:none}
+
+@keyframes girar{to{transform:rotate(360deg)}}
+.girando{animation:girar 1s linear infinite}
+
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+
+/* quem pediu menos movimento, recebe menos movimento */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Conjunto de ícones (traço de 2px, herda a cor do texto) ===== -->
+<svg class="sprite" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-boxes" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="m3 7.5 9 4.5 9-4.5M12 12v9"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></symbol>
+<symbol id="i-install" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7m0 0 2.5-2.5M12 14l-2.5-2.5"/><path d="M11 18.5h2"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 9v5m0 3h.01"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9h.01"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 3 6.7"/><path d="M3 20v-5h5"/></symbol>
+<symbol id="i-eraser" viewBox="0 0 24 24"><path d="M15.5 3.5 21 9 11 19H5.5L3 16.5z"/><path d="M9 21h12M8 8l7.5 7.5"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"/><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"/><path d="M21 4v4h-4M3 20v-4h4"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14h1M14 20h3m3 0h1m-1-3h1"/></symbol>
+<symbol id="i-pallet" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="10" rx="1.5"/><path d="M8.5 6h7M8.5 9h4.5"/><path d="M2.5 15.5h19M2.5 21h19"/><path d="M5.5 15.5V21M12 15.5V21M18.5 15.5V21"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6M4 4l5 5"/></symbol>
+<symbol id="i-building" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M15 21V11h4a2 2 0 0 1 2 2v8"/><path d="M8 7h4M8 11h4M8 15h4"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 11V4a1 1 0 0 1 1-1h7l9.5 9.5a2 2 0 0 1 0 2.8l-6.2 6.2a2 2 0 0 1-2.8 0L3 11z"/><circle cx="7.5" cy="7.5" r="1.3"/></symbol>
+</defs></svg>
+
+<!-- ===================== BARRA SUPERIOR ===================== -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo"><svg class="ico" aria-hidden="true"><use href="#i-pallet"/></svg></div>
+    <div class="brand-txt">
+      <strong>VerAI</strong>
+      <span>Espelho de palete · A4 paisagem</span>
+    </div>
+  </div>
+  <nav class="top-actions">
+    <button class="tbtn" id="btn-empresa" type="button">
+      <svg class="ico" aria-hidden="true"><use href="#i-building"/></svg> <span id="rot-empresa">Empresa</span>
+    </button>
+    <button class="tbtn" id="btn-base" type="button">
+      <svg class="ico" aria-hidden="true"><use href="#i-boxes"/></svg> Base <span class="badge" id="badge-base">0</span>
+    </button>
+    <button class="tbtn" id="btn-historico" type="button">
+      <svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg> Histórico <span class="badge" id="badge-hist">0</span>
+    </button>
+    <button class="tbtn quadrado" id="btn-tema" type="button"
+            aria-label="Alternar tema claro e escuro" title="Tema claro / escuro">
+      <svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg>
+    </button>
+    <button class="tbtn quadrado" id="btn-config" type="button" aria-label="Configurações">
+      <svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg>
+    </button>
+    <button class="tbtn destaque" id="btn-instalar" type="button">
+      <svg class="ico" aria-hidden="true"><use href="#i-install"/></svg> Instalar
+    </button>
+  </nav>
+</header>
+
+<!-- ===================== APLICAÇÃO ===================== -->
+<div class="faixa-teste" id="faixa-teste" hidden>
+  <span class="ft-ic"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></span>
+  <p>
+    <b>Link de teste.</b> O botão gera um <b>PDF A4 paisagem</b> para conferir e
+    imprimir pelo aparelho. Impressão direta, câmera e instalação na tela inicial
+    funcionam na versão publicada no servidor da empresa.
+  </p>
+  <button type="button" id="ft-fechar" aria-label="Fechar aviso"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+</div>
+
+<main class="app">
+
+  <!-- ---------- PAINEL DO FORMULÁRIO ---------- -->
+  <section class="card painel" aria-label="Dados do espelho">
+
+    <div class="campo" id="c-sku">
+      <label for="sku">SKU</label>
+      <div class="input-grupo">
+        <input class="entrada mono" type="text" id="sku" placeholder="Digite ou bipe o código"
+               autocomplete="off" autocorrect="off" autocapitalize="characters"
+               spellcheck="false" enterkeyhint="next" />
+        <button class="btn-ico" id="btn-camera" type="button" aria-label="Ler com a câmera"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg></button>
+      </div>
+      <div class="sugestoes" id="sugestoes" hidden role="listbox" aria-label="Sugestões de SKU"></div>
+      <p class="msg-erro"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>Informe o SKU.</p>
+      <p class="ajuda">Leitor do coletor, câmera ou digitação. Zeros à esquerda são preservados.</p>
+    </div>
+
+    <div class="campo" id="c-desc">
+      <label for="descricao">Descrição do produto</label>
+      <textarea class="entrada" id="descricao" rows="2" placeholder="Preenchida ao reconhecer o SKU"
+                enterkeyhint="next"></textarea>
+      <p class="msg-erro"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>Informe a descrição do produto.</p>
+      <div class="aviso" id="aviso-sku" hidden>
+        <span id="aviso-txt">SKU novo — digite a descrição.</span>
+        <button type="button" id="btn-salvar-produto">Salvar na base</button>
+      </div>
+    </div>
+
+    <div class="linha-dupla">
+      <div class="campo" id="c-qtd">
+        <label for="quantidade">Quantidade <span class="opc">(un)</span></label>
+        <div class="stepper">
+          <button type="button" id="qtd-menos" aria-label="Diminuir quantidade"><svg class="ico" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <input class="entrada mono" type="text" id="quantidade" inputmode="numeric"
+                 pattern="[0-9]*" autocomplete="off" placeholder="0" enterkeyhint="next" />
+          <button type="button" id="qtd-mais" aria-label="Aumentar quantidade"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        </div>
+        <p class="msg-erro"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>Quantidade deve ser maior que zero.</p>
+      </div>
+
+      <div class="campo" id="c-copias">
+        <label for="copias">Cópias</label>
+        <div class="stepper">
+          <button type="button" id="cop-menos" aria-label="Menos cópias"><svg class="ico" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <input class="entrada mono" type="text" id="copias" inputmode="numeric"
+                 pattern="[0-9]*" value="1" autocomplete="off" />
+          <button type="button" id="cop-mais" aria-label="Mais cópias"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        </div>
+        <p class="ajuda">Folhas iguais por impressão.</p>
+      </div>
+    </div>
+
+    <div class="campo" id="c-end">
+      <label for="endereco">Endereço / Localização</label>
+      <input class="entrada mono" type="text" id="endereco" placeholder="Ex.: A-12-03"
+             autocomplete="off" autocapitalize="characters" spellcheck="false"
+             enterkeyhint="done" />
+      <p class="msg-erro"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>Informe o endereço do palete.</p>
+      <p class="ajuda">Fica guardado entre impressões.</p>
+    </div>
+
+    <div class="acoes">
+      <button class="btn btn-imprimir" id="btn-imprimir" type="button"><svg class="ico" aria-hidden="true"><use href="#i-print"/></svg> IMPRIMIR</button>
+      <p class="dica-print">Na janela de impressão: <b>A4 · Paisagem · Margens: Nenhuma</b></p>
+      <div class="acoes-linha">
+        <button class="btn btn-escuro" id="btn-reimprimir" type="button" disabled><svg class="ico" aria-hidden="true"><use href="#i-redo"/></svg> Reimprimir</button>
+        <button class="btn btn-claro" id="btn-limpar" type="button"><svg class="ico" aria-hidden="true"><use href="#i-eraser"/></svg> Limpar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- PRÉVIA ---------- -->
+  <section aria-label="Prévia do espelho">
+    <div class="previa-topo">
+      <h2>Prévia da folha</h2>
+      <span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg> A4 paisagem · 297 × 210 mm</span>
+      <span class="chip" id="chip-offline">Verificando…</span>
+    </div>
+
+    <div class="folha-wrap" id="folha-wrap">
+      <!-- A folha abaixo tem tamanho real de papel e é reduzida por transform -->
+      <div class="folha" id="folha">
+        <div class="sh-topo">
+          <div class="sh-marca"><i id="sh-empresa" hidden></i><span>Espelho de Palete</span></div>
+          <div class="sh-meta" id="sh-meta">—</div>
+        </div>
+
+        <div class="sh-bloco sh-desc">
+          <div class="sh-cap">Descrição do produto</div>
+          <div class="sh-fit"><div class="sh-val" id="sh-desc">—</div></div>
+        </div>
+
+        <div class="sh-linha sh-meio">
+          <div class="sh-bloco sh-sku">
+            <div class="sh-cap">SKU</div>
+            <div class="sh-fit"><div class="sh-val num" id="sh-sku">—</div></div>
+          </div>
+          <div class="sh-bloco sh-qtd">
+            <div class="sh-cap">Quantidade</div>
+            <div class="sh-fit"><div class="sh-val num" id="sh-qtd">—</div></div>
+          </div>
+        </div>
+
+        <div class="sh-linha sh-baixo">
+          <div class="sh-bloco sh-end">
+            <div class="sh-cap">Endereço</div>
+            <div class="sh-fit"><div class="sh-val num" id="sh-end">—</div></div>
+          </div>
+          <figure class="sh-qr" id="sh-qr">
+            <img id="sh-qr-img" alt="" />
+            <figcaption>LEITURA RÁPIDA</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Folhas clonadas só para impressão -->
+<div id="print-root" aria-hidden="true"></div>
+
+<!-- Render oculto do QR (origem da imagem) -->
+<div id="qr-render" style="position:fixed;left:-9999px;top:-9999px"></div>
+
+<!-- ===================== MODAL: BASE ===================== -->
+<div class="modal" id="modal-base" hidden>
+  <div class="modal-cx larga" role="dialog" aria-modal="true" aria-labelledby="t-base">
+    <div class="modal-topo">
+      <h3 id="t-base"><svg class="ico" aria-hidden="true"><use href="#i-boxes"/></svg>Base de produtos</h3>
+      <button class="fechar" type="button" data-fechar><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-corpo">
+      <div class="base-stats">
+        <div><div class="n" id="base-n">0</div><div class="t">produtos na base</div></div>
+        <div style="margin-left:auto;text-align:right">
+          <div class="t" id="base-quando">—</div>
+        </div>
+      </div>
+
+      <div class="bloco-import">
+        <h4><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg>Importar planilha CSV</h4>
+        <p>
+          Colunas <code>SKU</code> e <code>Descricao</code>. Aceita separador
+          <code>;</code> (Excel Brasil), <code>,</code> ou tabulação, com acentos
+          (UTF-8 ou ANSI). O SKU é tratado como texto — <b>001234</b> continua <b>001234</b>.
+        </p>
+        <div class="import-botoes">
+          <button class="btn btn-escuro" id="btn-add-csv" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Adicionar / atualizar</button>
+          <button class="btn btn-claro" id="btn-sub-csv" type="button"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> Substituir tudo</button>
+        </div>
+        <input type="file" id="arquivo-csv" accept=".csv,.txt,text/csv,text/plain" class="sr-only" />
+      </div>
+
+      <input class="busca-base" type="search" id="busca-base"
+             placeholder="Buscar por SKU ou descrição…" autocomplete="off" />
+      <div id="lista-base"></div>
+    </div>
+    <div class="modal-rodape">
+      <button class="mini vermelho" id="btn-limpar-base" type="button">Apagar base</button>
+      <button class="mini cinza" id="btn-exemplo" type="button">Carregar exemplos</button>
+      <button class="mini cinza" id="btn-modelo" type="button">Baixar modelo CSV</button>
+      <button class="mini azul" id="btn-exportar" type="button"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Exportar CSV</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: HISTÓRICO ===================== -->
+<div class="modal" id="modal-hist" hidden>
+  <div class="modal-cx larga" role="dialog" aria-modal="true" aria-labelledby="t-hist">
+    <div class="modal-topo">
+      <h3 id="t-hist"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>Últimos 20 espelhos</h3>
+      <button class="fechar" type="button" data-fechar><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-corpo"><div id="lista-hist"></div></div>
+    <div class="modal-rodape">
+      <button class="mini vermelho" id="btn-limpar-hist" type="button">Limpar histórico</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: CÂMERA ===================== -->
+<div class="modal" id="modal-cam" hidden>
+  <div class="modal-cx" role="dialog" aria-modal="true" aria-labelledby="t-cam">
+    <div class="modal-topo">
+      <h3 id="t-cam"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>Ler código</h3>
+      <button class="fechar" type="button" id="btn-trocar-cam" hidden
+              aria-label="Trocar de câmera"><svg class="ico" aria-hidden="true"><use href="#i-swap"/></svg></button>
+      <button class="fechar" type="button" data-fechar><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-corpo">
+      <div id="leitor"></div>
+      <p class="cam-dica" id="cam-dica">Aponte para o código de barras ou QR Code.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: INSTALAR ===================== -->
+<div class="modal" id="modal-inst" hidden>
+  <div class="modal-cx" role="dialog" aria-modal="true" aria-labelledby="t-inst">
+    <div class="modal-topo">
+      <h3 id="t-inst"><svg class="ico" aria-hidden="true"><use href="#i-install"/></svg>Adicionar à tela inicial</h3>
+      <button class="fechar" type="button" data-fechar><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-corpo">
+      <div class="aba-nav" role="tablist">
+        <button type="button" role="tab" data-aba="android" aria-selected="true">Android / Chrome</button>
+        <button type="button" role="tab" data-aba="ios" aria-selected="false">iPhone / iPad</button>
+        <button type="button" role="tab" data-aba="desktop" aria-selected="false">Computador</button>
+      </div>
+
+      <div class="aba" data-aba-painel="android">
+        <ol class="passos">
+          <li>Abra o aplicativo no <b>Chrome</b> (ou Samsung Internet / Edge).</li>
+          <li>Toque no menu <b>⋮</b> no canto superior direito.</li>
+          <li>Escolha <b>Instalar aplicativo</b> ou <b>Adicionar à tela inicial</b>.</li>
+          <li>Confirme em <b>Instalar</b>. O ícone aparece junto dos outros apps.</li>
+        </ol>
+      </div>
+
+      <div class="aba" data-aba-painel="ios" hidden>
+        <ol class="passos">
+          <li>Abra o aplicativo no <b>Safari</b> (o Chrome do iPhone não instala).</li>
+          <li>Toque no botão <b>Compartilhar</b> (quadrado com seta para cima).</li>
+          <li>Role a lista e toque em <b>Adicionar à Tela de Início</b>.</li>
+          <li>Toque em <b>Adicionar</b>, no canto superior direito.</li>
+        </ol>
+      </div>
+
+      <div class="aba" data-aba-painel="desktop" hidden>
+        <ol class="passos">
+          <li>No <b>Chrome</b> ou <b>Edge</b>, procure o ícone <b>⊕</b> (instalar) na barra de endereço.</li>
+          <li>Ou abra o menu <b>⋮</b> → <b>Instalar Espelho de Palete</b>.</li>
+          <li>O app abre em janela própria, sem abas, pronto para imprimir.</li>
+        </ol>
+      </div>
+
+      <div class="nota" id="nota-inst">
+        <b>Importante:</b> a instalação e o uso offline exigem que a página seja aberta
+        por um endereço <b>http://</b> ou <b>https://</b> (servidor), não por arquivo local.
+      </div>
+    </div>
+    <div class="modal-rodape">
+      <button class="btn btn-escuro" id="btn-instalar-agora" type="button" hidden><svg class="ico" aria-hidden="true"><use href="#i-install"/></svg> Instalar agora</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: CONFIGURAÇÕES ===================== -->
+<div class="modal" id="modal-config" hidden>
+  <div class="modal-cx" role="dialog" aria-modal="true" aria-labelledby="t-cfg">
+    <div class="modal-topo">
+      <h3 id="t-cfg"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg>Configurações</h3>
+      <button class="fechar" type="button" data-fechar><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-corpo">
+      <label class="opcao">
+        <input type="checkbox" id="cfg-qr" />
+        <span class="o-txt">
+          <b>Imprimir QR Code na folha</b>
+          <span>Permite reler SKU, quantidade e endereço pela câmera.</span>
+        </span>
+      </label>
+      <label class="opcao">
+        <input type="checkbox" id="cfg-som" />
+        <span class="o-txt">
+          <b>Bipe ao ler código</b>
+          <span>Som e vibração ao reconhecer um código pela câmera.</span>
+        </span>
+      </label>
+      <label class="opcao">
+        <input type="checkbox" id="cfg-auto-salvar" />
+        <span class="o-txt">
+          <b>Salvar SKU novo automaticamente</b>
+          <span>Ao imprimir, grava na base o SKU que ainda não existe.</span>
+        </span>
+      </label>
+      <label class="opcao">
+        <input type="checkbox" id="cfg-manter-end" />
+        <span class="o-txt">
+          <b>Manter o endereço após imprimir</b>
+          <span>Limpa só SKU, descrição e quantidade.</span>
+        </span>
+      </label>
+
+      <div class="nota">
+        <b>Versão <span id="cfg-versao">—</span></b><br />
+        Empresa, base de produtos, histórico e preferências ficam salvos neste
+        navegador (localStorage). Nada é enviado para fora do aparelho.
+        O nome da empresa é alterado no botão <b>Empresa</b>, na barra do topo.
+      </div>
+    </div>
+    <div class="modal-rodape">
+      <button class="mini cinza" id="btn-atualizar-cache" type="button">Atualizar aplicativo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: EMPRESA ===================== -->
+<div class="modal" id="modal-empresa" hidden>
+  <div class="modal-cx" style="max-width:540px" role="dialog" aria-modal="true"
+       aria-labelledby="t-emp">
+    <div class="modal-topo">
+      <h3 id="t-emp"><svg class="ico" aria-hidden="true"><use href="#i-building"/></svg>Empresa</h3>
+      <button class="fechar" type="button" data-fechar><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-corpo">
+      <div class="campo" style="margin-bottom:4px">
+        <label for="cfg-empresa">Nome que sai no espelho</label>
+        <input class="entrada" type="text" id="cfg-empresa" maxlength="24"
+               placeholder="Ex.: Distribuidora Central" autocomplete="organization"
+               autocapitalize="characters" enterkeyhint="done" />
+        <p class="ajuda">
+          Até 24 caracteres. Aparece no alto de cada folha impressa.
+          Deixe em branco para imprimir sem identificação.
+        </p>
+      </div>
+      <div class="nota">
+        <b>Um aparelho, uma empresa.</b> O VerAI atende várias empresas: cada
+        aparelho guarda o seu próprio nome, junto com a base de produtos e o
+        histórico. Mudar aqui muda só este aparelho.
+      </div>
+    </div>
+    <div class="modal-rodape">
+      <button class="btn btn-claro" type="button" data-fechar>Cancelar</button>
+      <button class="btn btn-escuro" type="button" id="btn-salvar-empresa">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: CONFIRMAÇÃO ===================== -->
+<div class="modal" id="modal-pergunta" hidden>
+  <div class="modal-cx" style="max-width:470px" role="alertdialog" aria-modal="true"
+       aria-labelledby="pg-titulo">
+    <div class="modal-topo">
+      <h3 id="pg-titulo">Confirmar</h3>
+      <button class="fechar" type="button" data-fechar><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-corpo">
+      <p id="pg-texto" style="font-size:1.05rem;line-height:1.5"></p>
+    </div>
+    <div class="modal-rodape">
+      <button class="btn btn-claro" id="pg-nao" type="button">Cancelar</button>
+      <button class="btn btn-escuro" id="pg-sim" type="button">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =========================================================================
+   ESPELHO DE PALETE — aplicação de página única
+   ========================================================================= */
+(function () {
+'use strict';
+
+const VERSAO = '1.1.0';
+const PX_MM  = 96 / 25.4;              /* 1 mm em px CSS */
+const LARG_FOLHA = 297 * PX_MM;        /* 1122.52 px */
+const ALT_FOLHA  = 209.6 * PX_MM;
+
+/* ---------- onde a página está rodando ----------
+   Dentro de um link do Claude a página roda em moldura protegida e o
+   navegador bloqueia window.print(). Nesse caso o espelho sai como PDF A4
+   paisagem, que o próprio aparelho envia para a impressora.
+   Servida pelo servidor da empresa, a impressão é direta, como sempre. */
+const MODO_LINK = !!(window.claude && typeof window.claude.use === 'function');
+const URL_JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js';
+const pDownloads = MODO_LINK
+  ? Promise.resolve(window.claude.use('downloads')).catch(() => null)
+  : Promise.resolve(null);
+
+/* O canal de downloads pode demorar a responder, e responde "não" para quem
+   abre o link de fora da organização. Esperamos com prazo, para o botão nunca
+   ficar travado em "gerando". */
+function aguardarDownloads(ms) {
+  return Promise.race([
+    pDownloads,
+    new Promise((r) => setTimeout(() => r('demorou'), ms))
+  ]);
+}
+
+/* ---------- chaves de armazenamento ---------- */
+const K = {
+  base:    'espelho.base.v1',
+  hist:    'espelho.hist.v1',
+  end:     'espelho.endereco.v1',
+  cfg:     'espelho.config.v1',
+  tema:    'espelho.tema.v1',
+  baseQdo: 'espelho.base.quando.v1'
+};
+
+/* ---------- ícones (do conjunto SVG no topo do corpo) ---------- */
+const ic = (nome, extra) =>
+  '<svg class="ico' + (extra ? ' ' + extra : '') + '" aria-hidden="true">' +
+  '<use href="#' + nome + '"/></svg>';
+
+/* ---------- atalhos ---------- */
+const $  = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+
+/* =========================================================================
+   ARMAZENAMENTO
+   ========================================================================= */
+function ler(chave, padrao) {
+  try {
+    const v = localStorage.getItem(chave);
+    return v === null ? padrao : JSON.parse(v);
+  } catch (e) { return padrao; }
+}
+function gravar(chave, valor) {
+  try { localStorage.setItem(chave, JSON.stringify(valor)); return true; }
+  catch (e) {
+    toast('Memória do navegador cheia. Exporte e limpe a base.', 'erro', 4200);
+    return false;
+  }
+}
+
+/* base = { CHAVE: { s: 'SKU original', d: 'descrição' } } */
+let BASE = ler(K.base, {});
+let HIST = ler(K.hist, []);
+let CFG  = Object.assign({
+  qr: true, som: true, autoSalvar: true, manterEndereco: true, empresa: ''
+}, ler(K.cfg, {}));
+
+function salvarCfg() { gravar(K.cfg, CFG); }
+
+/* =========================================================================
+   SKU — sempre texto, zeros à esquerda preservados
+   ========================================================================= */
+function limparSku(valor) {
+  let s = String(valor == null ? '' : valor);
+  s = s.replace(/^\uFEFF/, '').trim();
+  /* formas que o Excel usa para forçar texto */
+  const m = s.match(/^=?"(.*)"$/);           /* ="001234"  ou  "001234" */
+  if (m) s = m[1];
+  s = s.replace(/^'/, '');                   /* '001234 */
+  s = s.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  return s;
+}
+const chaveSku = (v) => limparSku(v).toUpperCase().replace(/\s+/g, '');
+
+function acharProduto(sku) {
+  const k = chaveSku(sku);
+  return k && BASE[k] ? BASE[k] : null;
+}
+function salvarProduto(sku, desc) {
+  const k = chaveSku(sku);
+  if (!k) return false;
+  BASE[k] = { s: limparSku(sku), d: String(desc || '').trim() };
+  gravar(K.base, BASE);
+  gravar(K.baseQdo, new Date().toISOString());
+  atualizarContadores();
+  return true;
+}
+const totalBase = () => Object.keys(BASE).length;
+
+/* =========================================================================
+   ELEMENTOS
+   ========================================================================= */
+const elSku    = $('#sku');
+const elDesc   = $('#descricao');
+const elQtd    = $('#quantidade');
+const elCop    = $('#copias');
+const elEnd    = $('#endereco');
+
+const folha    = $('#folha');
+const wrap     = $('#folha-wrap');
+const printRoot= $('#print-root');
+
+const shDesc = $('#sh-desc'), shSku = $('#sh-sku'),
+      shQtd  = $('#sh-qtd'),  shEnd = $('#sh-end'),
+      shMeta = $('#sh-meta'), shQrImg = $('#sh-qr-img');
+
+/* =========================================================================
+   TOAST
+   ========================================================================= */
+let toastTimer = null;
+function toast(msg, tipo, ms) {
+  const t = $('#toast');
+  const marca = tipo === 'ok' ? 'i-check' : (tipo === 'erro' ? 'i-alert' : 'i-info');
+  t.innerHTML = ic(marca) + '<span></span>';
+  t.lastChild.textContent = msg;
+  t.className = 'ver' + (tipo ? ' ' + tipo : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, ms || 2600);
+}
+
+/* =========================================================================
+   PERGUNTA SIM/NÃO — substitui confirm(), bloqueado em moldura protegida
+   ========================================================================= */
+let resolvePergunta = null;
+
+function perguntar(texto, rotuloSim, perigo) {
+  $('#pg-texto').textContent = texto;
+  const sim = $('#pg-sim');
+  sim.textContent = rotuloSim || 'Confirmar';
+  sim.className = 'btn ' + (perigo ? 'btn-perigo' : 'btn-escuro');
+  $('#modal-pergunta').hidden = false;
+  setTimeout(() => { try { $('#pg-nao').focus(); } catch (e) {} }, 40);
+  return new Promise((res) => { resolvePergunta = res; });
+}
+
+function responderPergunta(valor) {
+  const r = resolvePergunta;
+  resolvePergunta = null;
+  $('#modal-pergunta').hidden = true;
+  if (r) r(valor);
+}
+
+function vibrar(padrao) {
+  try { if (navigator.vibrate) navigator.vibrate(padrao); } catch (e) {}
+}
+
+/* =========================================================================
+   DADOS DO FORMULÁRIO
+   ========================================================================= */
+function soDigitos(v) { return String(v || '').replace(/\D+/g, '').replace(/^0+(?=\d)/, ''); }
+
+function dadosAtuais() {
+  return {
+    sku:    limparSku(elSku.value),
+    desc:   elDesc.value.trim().replace(/\s+/g, ' '),
+    qtd:    soDigitos(elQtd.value),
+    end:    elEnd.value.trim().toUpperCase(),
+    copias: Math.min(20, Math.max(1, parseInt(soDigitos(elCop.value) || '1', 10)))
+  };
+}
+
+/* =========================================================================
+   VALIDAÇÃO
+   ========================================================================= */
+const campos = {
+  sku:  $('#c-sku'),  desc: $('#c-desc'),
+  qtd:  $('#c-qtd'),  end:  $('#c-end')
+};
+
+function marcarErro(nome, temErro) {
+  const c = campos[nome];
+  if (!c) return;
+  c.classList.toggle('erro', !!temErro);
+  if (temErro) {
+    c.classList.remove('tremer');
+    void c.offsetWidth;
+    c.classList.add('tremer');
+  }
+}
+function limparErros() {
+  Object.keys(campos).forEach((n) => campos[n].classList.remove('erro', 'tremer'));
+}
+
+function validar() {
+  const d = dadosAtuais();
+  const falhas = [];
+  if (!d.sku)                       falhas.push(['sku', elSku]);
+  if (!d.desc)                      falhas.push(['desc', elDesc]);
+  if (!(parseInt(d.qtd, 10) > 0))   falhas.push(['qtd', elQtd]);
+  if (!d.end)                       falhas.push(['end', elEnd]);
+
+  Object.keys(campos).forEach((n) => marcarErro(n, false));
+  falhas.forEach((f) => marcarErro(f[0], true));
+
+  if (falhas.length) {
+    falhas[0][1].focus();
+    toast(falhas.length === 1
+      ? 'Falta preencher 1 campo.'
+      : 'Faltam preencher ' + falhas.length + ' campos.', 'erro');
+    vibrar([80, 60, 80]);
+    return false;
+  }
+  return true;
+}
+
+/* =========================================================================
+   QR CODE  (gera imagem, para que os clones de impressão funcionem)
+   ========================================================================= */
+let qrLibPronta = typeof window.QRCode !== 'undefined';
+
+function textoQr(d) {
+  return 'SKU:' + d.sku + '|QTD:' + d.qtd + '|END:' + d.end;
+}
+
+function montarQr(d) {
+  const alvo = $('#sh-qr');
+  if (!CFG.qr || !d.sku) { folha.classList.add('sem-qr'); return; }
+  if (!qrLibPronta) { folha.classList.add('sem-qr'); return; }
+  try {
+    const box = $('#qr-render');
+    box.innerHTML = '';
+    new window.QRCode(box, {
+      text: textoQr(d), width: 320, height: 320,
+      colorDark: '#000000', colorLight: '#ffffff',
+      correctLevel: window.QRCode.CorrectLevel.M
+    });
+    const cv = box.querySelector('canvas');
+    const im = box.querySelector('img');
+    let src = '';
+    if (cv && cv.width) { try { src = cv.toDataURL('image/png'); } catch (e) {} }
+    if (!src && im && im.src) src = im.src;
+    if (src) { shQrImg.src = src; folha.classList.remove('sem-qr'); }
+    else     { folha.classList.add('sem-qr'); }
+  } catch (e) {
+    folha.classList.add('sem-qr');
+  }
+  if (alvo) alvo.setAttribute('aria-hidden', 'true');
+}
+
+/* =========================================================================
+   AJUSTE AUTOMÁTICO DE FONTE (busca binária)
+   ========================================================================= */
+function cabe(el, caixa) {
+  return el.scrollHeight <= caixa.clientHeight + 1 &&
+         el.scrollWidth  <= caixa.clientWidth  + 1;
+}
+function ajustarFonte(el, maxPx, minPx) {
+  const caixa = el.parentElement;
+  if (!caixa || !caixa.clientHeight) return;
+  el.style.fontSize = maxPx + 'px';
+  if (cabe(el, caixa)) return;
+  let lo = minPx, hi = maxPx, melhor = minPx;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    el.style.fontSize = mid + 'px';
+    if (cabe(el, caixa)) { melhor = mid; lo = mid + 1; } else { hi = mid - 1; }
+  }
+  el.style.fontSize = melhor + 'px';
+}
+function ajustarTodasAsFontes() {
+  ajustarFonte(shDesc, Math.round(42 * PX_MM), Math.round(7 * PX_MM));
+  ajustarFonte(shSku,  Math.round(46 * PX_MM), Math.round(8 * PX_MM));
+  ajustarFonte(shQtd,  Math.round(46 * PX_MM), Math.round(8 * PX_MM));
+  ajustarFonte(shEnd,  Math.round(50 * PX_MM), Math.round(8 * PX_MM));
+}
+
+/* =========================================================================
+   RENDERIZAÇÃO DA FOLHA
+   ========================================================================= */
+function agoraBR(dt) {
+  const d = dt ? new Date(dt) : new Date();
+  return d.toLocaleDateString('pt-BR') + ' ' +
+         d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function renderFolha(d, quando) {
+  shDesc.textContent = d.desc || '—';
+  shSku.textContent  = d.sku  || '—';
+  shEnd.textContent  = d.end  || '—';
+  shQtd.innerHTML = d.qtd
+    ? Number(d.qtd).toLocaleString('pt-BR') + '<span class="un">UN</span>'
+    : '—';
+  shMeta.textContent = agoraBR(quando);
+  montarQr(d);
+  ajustarTodasAsFontes();
+}
+
+/* a prévia é redesenhada com um pequeno atraso: em coletores lentos isso
+   evita recalcular o encaixe das fontes a cada tecla digitada */
+let timerPreview = null;
+function atualizarPreview() {
+  clearTimeout(timerPreview);
+  timerPreview = setTimeout(() => renderFolha(dadosAtuais()), 110);
+}
+
+/* escala a folha (tamanho real) para caber na largura disponível */
+function escalarFolha() {
+  const larg = wrap.clientWidth;
+  if (!larg) return;
+  const k = Math.min(1, larg / LARG_FOLHA);
+  folha.style.transform = 'scale(' + k + ')';
+  wrap.style.height = Math.ceil(ALT_FOLHA * k) + 'px';
+}
+
+/* =========================================================================
+   PDF A4 PAISAGEM — usado quando window.print() não está disponível.
+   Desenho vetorial (sem rasterizar a tela): texto nítido em qualquer
+   ampliação, arquivo pequeno e uma página por cópia.
+   ========================================================================= */
+const PT = 72 / 25.4;                 /* 1 mm em pontos */
+const NAVY = [11, 37, 69];
+const CINZA = [51, 65, 85];
+
+/* maior corpo de letra (em mm) que faz o texto caber na caixa */
+function encaixarPdf(doc, texto, lw, lh, maxMm, minMm) {
+  let lo = minMm, hi = maxMm, melhor = minMm;
+  for (let i = 0; i < 18; i++) {
+    const mid = (lo + hi) / 2;
+    doc.setFontSize(mid * PT);
+    const linhas = doc.splitTextToSize(texto, lw);
+    let larg = 0;
+    linhas.forEach((l) => { larg = Math.max(larg, doc.getTextWidth(l)); });
+    if (linhas.length * mid * 1.1 <= lh && larg <= lw) { melhor = mid; lo = mid; }
+    else hi = mid;
+  }
+  doc.setFontSize(melhor * PT);
+  return { tam: melhor, linhas: doc.splitTextToSize(texto, lw) };
+}
+
+function textoCentralizado(doc, texto, c, maxMm, minMm) {
+  const r = encaixarPdf(doc, texto, c.vw, c.vh, maxMm, minMm);
+  const lh = r.tam * 1.1;
+  let y = c.vy + (c.vh - r.linhas.length * lh) / 2 + r.tam * 0.80;
+  r.linhas.forEach((l) => { doc.text(l, c.vx + c.vw / 2, y, { align: 'center' }); y += lh; });
+  return r;
+}
+
+/* caixa com tarja escura no topo, igual à da prévia */
+function blocoPdf(doc, x, y, w, h, titulo) {
+  const hCap = 6.6;
+  doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]);
+  doc.roundedRect(x, y, w, h, 2, 2, 'F');
+  doc.setFillColor(255, 255, 255);
+  doc.roundedRect(x + 0.7, y + hCap, w - 1.4, h - hCap - 0.7, 1.4, 1.4, 'F');
+  if (titulo) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(4.1 * PT);
+    doc.setTextColor(255, 255, 255);
+    doc.text(String(titulo).toUpperCase(), x + 2.6, y + hCap / 2,
+             { baseline: 'middle', charSpace: 0.45 });
+    doc.setTextColor(0, 0, 0);
+  }
+  return { vx: x + 3.2, vy: y + hCap + 1.5, vw: w - 6.4, vh: h - hCap - 4.2 };
+}
+
+function desenharFolhaPdf(doc, d, quando, qrSrc) {
+  const M = 5, L = 297, A = 210;
+  const x0 = M, larg = L - 2 * M, yFim = A - M;
+  const hTopo = 8.4, gap = 2.6;
+
+  /* ---- cabeçalho: selo da empresa (quando houver) + título ---- */
+  const empresa = String(CFG.empresa || '').trim().toUpperCase();
+  doc.setFont('helvetica', 'bold');
+  let xt = x0;
+  if (empresa) {
+    doc.setFontSize(3.5 * PT);
+    const wSelo = doc.getTextWidth(empresa) + 0.3 * empresa.length + 4;
+    doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]);
+    doc.roundedRect(xt, M + 0.4, wSelo, 6.2, 1.2, 1.2, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.text(empresa, xt + wSelo / 2, M + 3.6,
+             { align: 'center', baseline: 'middle', charSpace: 0.3 });
+    xt += wSelo + 3;
+  }
+  doc.setTextColor(NAVY[0], NAVY[1], NAVY[2]);
+  doc.setFontSize(4.6 * PT);
+  doc.text('ESPELHO DE PALETE', xt, M + 3.7, { baseline: 'middle', charSpace: 0.7 });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(3.8 * PT);
+  doc.setTextColor(CINZA[0], CINZA[1], CINZA[2]);
+  doc.text(agoraBR(quando), L - M, M + 3.7, { align: 'right', baseline: 'middle' });
+  doc.setDrawColor(NAVY[0], NAVY[1], NAVY[2]);
+  doc.setLineWidth(0.7);
+  doc.line(x0, M + hTopo, L - M, M + hTopo);
+  doc.setTextColor(0, 0, 0);
+
+  /* ---- os três blocos dividem o resto da folha, como na prévia ---- */
+  const yB = M + hTopo + gap;
+  const disp = yFim - yB - 2 * gap;
+  const h1 = disp * 0.30, h2 = disp * 0.34, h3 = disp * 0.36;
+
+  let c = blocoPdf(doc, x0, yB, larg, h1, 'Descrição do produto');
+  doc.setFont('helvetica', 'bold');
+  textoCentralizado(doc, d.desc || '—', c, 42, 6);
+
+  const y2 = yB + h1 + gap;
+  const lSku = (larg - gap) * 1.35 / 2.35;
+  const lQtd = (larg - gap) - lSku;
+
+  c = blocoPdf(doc, x0, y2, lSku, h2, 'SKU');
+  doc.setFont('helvetica', 'bold');
+  textoCentralizado(doc, d.sku || '—', c, 46, 6);
+
+  c = blocoPdf(doc, x0 + lSku + gap, y2, lQtd, h2, 'Quantidade');
+  doc.setFont('helvetica', 'bold');
+  if (d.qtd) {
+    const num = Number(d.qtd).toLocaleString('pt-BR');
+    const r = encaixarPdf(doc, num, c.vw * 0.78, c.vh, 46, 6);
+    const tamUn = r.tam * 0.42;
+    doc.setFontSize(r.tam * PT);
+    const wNum = doc.getTextWidth(num);
+    doc.setFontSize(tamUn * PT);
+    const wUn = doc.getTextWidth('UN');
+    const bx = c.vx + (c.vw - (wNum + 2 + wUn)) / 2;
+    const by = c.vy + c.vh / 2 + r.tam * 0.36;
+    doc.setFontSize(r.tam * PT);
+    doc.text(num, bx, by);
+    doc.setFontSize(tamUn * PT);
+    doc.setTextColor(CINZA[0], CINZA[1], CINZA[2]);
+    doc.text('UN', bx + wNum + 2, by, { charSpace: 0.4 });
+    doc.setTextColor(0, 0, 0);
+  } else {
+    textoCentralizado(doc, '—', c, 46, 6);
+  }
+
+  /* ---- endereço + QR ---- */
+  const y3 = y2 + h2 + gap;
+  const temQr = !!qrSrc;
+  const lQr = 52;
+  const lEnd = larg - (temQr ? lQr + gap : 0);
+
+  c = blocoPdf(doc, x0, y3, lEnd, h3, 'Endereço');
+  doc.setFont('helvetica', 'bold');
+  textoCentralizado(doc, d.end || '—', c, 50, 6);
+
+  if (temQr) {
+    const qx = x0 + lEnd + gap;
+    doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]);
+    doc.roundedRect(qx, y3, lQr, h3, 2, 2, 'F');
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(qx + 0.7, y3 + 0.7, lQr - 1.4, h3 - 1.4, 1.4, 1.4, 'F');
+    const lado = 40;
+    try {
+      doc.addImage(qrSrc, 'PNG', qx + (lQr - lado) / 2, y3 + (h3 - lado) / 2 - 3, lado, lado);
+    } catch (e) {}
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(3.1 * PT);
+    doc.setTextColor(CINZA[0], CINZA[1], CINZA[2]);
+    doc.text('LEITURA RÁPIDA', qx + lQr / 2, y3 + h3 - 4.5,
+             { align: 'center', charSpace: 0.35 });
+    doc.setTextColor(0, 0, 0);
+  }
+}
+
+async function gerarPdf(d, copias, quando, qrSrc) {
+  await carregarScript(URL_JSPDF);
+  const JsPDF = window.jspdf && window.jspdf.jsPDF;
+  if (!JsPDF) throw new Error('biblioteca de PDF indisponível');
+  const doc = new JsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+  for (let i = 0; i < copias; i++) {
+    if (i) doc.addPage('a4', 'landscape');
+    desenharFolhaPdf(doc, d, quando, qrSrc);
+  }
+  return doc.output('blob');
+}
+
+async function baixarEspelhoPdf(d) {
+  const btn = $('#btn-imprimir');
+  const rotulo = btn.innerHTML;
+  const qrSrc = (CFG.qr && shQrImg.src && shQrImg.src.indexOf('data:image') === 0)
+    ? shQrImg.src : '';
+  btn.disabled = true;
+  btn.innerHTML = ic('i-refresh', 'girando') + ' GERANDO PDF…';
+  try {
+    const blob = await gerarPdf(d, d.copias, Date.now(), qrSrc);
+    const dl = await aguardarDownloads(15000);
+    if (dl === 'demorou') {
+      toast('O navegador ainda não liberou o download. Tente de novo em instantes.',
+            'erro', 4600);
+      return false;
+    }
+    if (!dl) {
+      toast('Este link não salva o PDF para você — é assim para quem está fora da ' +
+            'organização. Use a versão publicada no servidor.', 'erro', 6000);
+      return false;
+    }
+    const nome = 'espelho-' + String(d.sku || 'palete').replace(/[^\w-]+/g, '') + '.pdf';
+    await dl.save({ filename: nome, data: blob });
+    toast('PDF pronto — abra e mande para a impressora A4.', 'ok', 4200);
+    return true;
+  } catch (e) {
+    const cod = e && e.code;
+    if (cod === 'declined') toast('Download cancelado.', '', 2200);
+    else if (cod === 'host_unavailable')
+      toast('Este aplicativo não salva arquivos. Abra o link pelo navegador.', 'erro', 5000);
+    else toast('Não foi possível gerar o PDF' + (cod ? ' (' + cod + ')' : '') + '.', 'erro', 4200);
+    return false;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = rotulo;
+  }
+}
+
+/* =========================================================================
+   IMPRESSÃO
+   ========================================================================= */
+let limparDepois = false;
+let impressaoAberta = false;
+
+function montarPaginas(copias) {
+  printRoot.innerHTML = '';
+  for (let i = 0; i < copias; i++) {
+    const c = folha.cloneNode(true);
+    c.removeAttribute('id');
+    c.removeAttribute('style');
+    $$('[id]', c).forEach((n) => n.removeAttribute('id'));
+    printRoot.appendChild(c);
+  }
+}
+
+/* Navegadores como o Firefox desenham a pré-visualização a partir do DOM vivo:
+   só limpamos as folhas quando o navegador avisa que a impressão terminou. */
+const TEM_AFTERPRINT = ('onafterprint' in window);
+
+function dispararImpressao(copias) {
+  montarPaginas(copias);
+  impressaoAberta = true;
+  /* dois quadros para o layout assentar antes do diálogo */
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    try { window.print(); } catch (e) { toast('Não foi possível abrir a impressão.', 'erro'); }
+    /* reserva apenas para navegadores sem o evento afterprint */
+    if (!TEM_AFTERPRINT) setTimeout(finalizarImpressao, 1800);
+  }));
+}
+
+function finalizarImpressao() {
+  if (!impressaoAberta) return;
+  impressaoAberta = false;
+  printRoot.innerHTML = '';
+  if (limparDepois) { limparDepois = false; limparParcial(); }
+}
+window.addEventListener('afterprint', finalizarImpressao);
+
+function imprimir() {
+  if (!validar()) return;
+  const d = dadosAtuais();
+
+  if (CFG.autoSalvar && !acharProduto(d.sku)) {
+    salvarProduto(d.sku, d.desc);
+    toast('SKU ' + d.sku + ' salvo na base.', 'ok');
+  }
+
+  renderFolha(d);
+  registrarHistorico(d);
+  gravar(K.end, d.end);
+
+  if (MODO_LINK) {                       /* link de teste: sai como PDF */
+    baixarEspelhoPdf(d).then((deuCerto) => { if (deuCerto) limparParcial(); });
+    return;
+  }
+
+  limparDepois = true;
+  dispararImpressao(d.copias);
+}
+
+function reimprimir(reg) {
+  const d = reg || HIST[0];
+  if (!d) { toast('Nenhum espelho no histórico.', 'erro'); return; }
+  preencherFormulario(d);
+  renderFolha(d);
+  fecharModais();
+  if (MODO_LINK) { baixarEspelhoPdf(d); return; }
+  limparDepois = false;
+  dispararImpressao(d.copias || 1);
+  toast('Reimprimindo ' + d.sku + '…');
+}
+
+/* =========================================================================
+   HISTÓRICO (últimos 20)
+   ========================================================================= */
+function registrarHistorico(d) {
+  HIST.unshift({
+    sku: d.sku, desc: d.desc, qtd: d.qtd, end: d.end,
+    copias: d.copias, ts: Date.now()
+  });
+  HIST = HIST.slice(0, 20);
+  gravar(K.hist, HIST);
+  atualizarContadores();
+}
+
+function desenharHistorico() {
+  const alvo = $('#lista-hist');
+  if (!HIST.length) {
+    alvo.innerHTML = '<div class="vazio"><span class="ic">' + ic('i-clock') + '</span>' +
+                     'Nenhum espelho impresso ainda.</div>';
+    return;
+  }
+  const lista = document.createElement('div');
+  lista.className = 'lista';
+  HIST.forEach((h, i) => {
+    const item = document.createElement('div');
+    item.className = 'lista-item';
+    const txt = document.createElement('div');
+    txt.className = 'li-txt';
+    const b = document.createElement('b');
+    b.textContent = h.sku + '  ·  ' + Number(h.qtd || 0).toLocaleString('pt-BR') + ' un  ·  ' + h.end;
+    const s = document.createElement('span');
+    s.textContent = h.desc;
+    txt.appendChild(b); txt.appendChild(s);
+
+    const meta = document.createElement('div');
+    meta.className = 'li-meta';
+    meta.innerHTML = agoraBR(h.ts).replace(' ', '<br>') +
+                     (h.copias > 1 ? '<br>' + h.copias + ' cópias' : '');
+
+    const bt = document.createElement('button');
+    bt.className = 'mini azul';
+    bt.type = 'button';
+    bt.innerHTML = ic('i-redo') + ' Reimprimir';
+    bt.addEventListener('click', () => reimprimir(HIST[i]));
+
+    item.appendChild(txt); item.appendChild(meta); item.appendChild(bt);
+    lista.appendChild(item);
+  });
+  alvo.innerHTML = '';
+  alvo.appendChild(lista);
+}
+
+/* =========================================================================
+   FORMULÁRIO: preencher, limpar
+   ========================================================================= */
+function preencherFormulario(d) {
+  elSku.value  = d.sku  || '';
+  elDesc.value = d.desc || '';
+  elQtd.value  = d.qtd  || '';
+  elEnd.value  = d.end  || '';
+  elCop.value  = d.copias || 1;
+  limparErros();
+  avaliarSku(false);
+  atualizarPreview();
+}
+
+/* após imprimir: limpa SKU, descrição e quantidade; mantém endereço */
+function limparParcial() {
+  elSku.value = '';
+  elDesc.value = '';
+  elQtd.value = '';
+  elCop.value = '1';
+  if (!CFG.manterEndereco) elEnd.value = '';
+  limparErros();
+  esconderAviso();
+  atualizarPreview();
+  elSku.focus();
+  toast('Pronto para o próximo palete.', 'ok');
+}
+
+function limparTudo() {
+  elEnd.value = '';
+  limparParcial();
+  $('#toast').className = '';
+}
+
+/* =========================================================================
+   AVISO DE SKU NOVO / RECONHECIDO
+   ========================================================================= */
+const aviso = $('#aviso-sku'), avisoTxt = $('#aviso-txt'),
+      btnSalvarProduto = $('#btn-salvar-produto');
+
+function esconderAviso() { aviso.hidden = true; }
+
+function avaliarSku(preencherDesc) {
+  const sku = limparSku(elSku.value);
+  if (!sku) { esconderAviso(); return null; }
+  const p = acharProduto(sku);
+  if (p) {
+    if (preencherDesc !== false) elDesc.value = p.d;
+    aviso.hidden = false;
+    aviso.classList.add('ok');
+    avisoTxt.innerHTML = ic('i-check') + ' Produto encontrado na base.';
+    btnSalvarProduto.hidden = true;
+  } else {
+    aviso.hidden = false;
+    aviso.classList.remove('ok');
+    avisoTxt.innerHTML = ic('i-alert') + ' SKU fora da base — digite a descrição.';
+    btnSalvarProduto.hidden = false;
+  }
+  return p;
+}
+
+btnSalvarProduto.addEventListener('click', () => {
+  const sku = limparSku(elSku.value);
+  const desc = elDesc.value.trim();
+  if (!sku)  { marcarErro('sku', true);  elSku.focus();  return; }
+  if (!desc) { marcarErro('desc', true); elDesc.focus(); return; }
+  salvarProduto(sku, desc);
+  avaliarSku(false);
+  toast('Produto salvo na base.', 'ok');
+});
+
+/* =========================================================================
+   SUGESTÕES DE SKU
+   ========================================================================= */
+const boxSug = $('#sugestoes');
+let sugAtiva = -1, sugItens = [];
+
+function buscarNaBase(termo, limite) {
+  const t = termo.trim().toUpperCase();
+  if (!t) return [];
+  const chaves = Object.keys(BASE);
+  const comeca = [], contem = [];
+  for (let i = 0; i < chaves.length; i++) {
+    const k = chaves[i], p = BASE[k];
+    if (k.indexOf(t) === 0) comeca.push(p);
+    else if (k.indexOf(t) > -1 || p.d.toUpperCase().indexOf(t) > -1) contem.push(p);
+    if (comeca.length >= limite) break;
+  }
+  return comeca.concat(contem).slice(0, limite);
+}
+
+function mostrarSugestoes() {
+  const termo = elSku.value.trim();
+  if (termo.length < 2 || !totalBase()) { fecharSugestoes(); return; }
+  sugItens = buscarNaBase(termo, 8);
+  if (!sugItens.length || (sugItens.length === 1 && chaveSku(sugItens[0].s) === chaveSku(termo))) {
+    fecharSugestoes(); return;
+  }
+  boxSug.innerHTML = '';
+  sugItens.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sug'; b.setAttribute('role', 'option');
+    const n = document.createElement('b'); n.textContent = p.s;
+    const s = document.createElement('span'); s.textContent = p.d;
+    b.appendChild(n); b.appendChild(s);
+    b.addEventListener('mousedown', (ev) => { ev.preventDefault(); escolherSugestao(i); });
+    boxSug.appendChild(b);
+  });
+  sugAtiva = -1;
+  boxSug.hidden = false;
+}
+function fecharSugestoes() { boxSug.hidden = true; sugAtiva = -1; sugItens = []; }
+
+function destacarSugestao(i) {
+  const bs = $$('.sug', boxSug);
+  bs.forEach((b, j) => b.classList.toggle('ativa', j === i));
+  if (bs[i]) bs[i].scrollIntoView({ block: 'nearest' });
+  sugAtiva = i;
+}
+function escolherSugestao(i) {
+  const p = sugItens[i];
+  if (!p) return;
+  elSku.value = p.s;
+  elDesc.value = p.d;
+  fecharSugestoes();
+  avaliarSku(false);
+  atualizarPreview();
+  elQtd.focus();
+  elQtd.select();
+}
+
+/* =========================================================================
+   EVENTOS DO FORMULÁRIO
+   ========================================================================= */
+elSku.addEventListener('input', () => {
+  marcarErro('sku', false);
+  const p = acharProduto(elSku.value);
+  if (p) { elDesc.value = p.d; marcarErro('desc', false); }
+  avaliarSku(false);
+  if (p) elDesc.value = p.d;
+  mostrarSugestoes();
+  atualizarPreview();
+});
+
+elSku.addEventListener('blur', () => setTimeout(fecharSugestoes, 150));
+
+elSku.addEventListener('keydown', (ev) => {
+  if (!boxSug.hidden) {
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); destacarSugestao(Math.min(sugItens.length - 1, sugAtiva + 1)); return; }
+    if (ev.key === 'ArrowUp')   { ev.preventDefault(); destacarSugestao(Math.max(0, sugAtiva - 1)); return; }
+    if (ev.key === 'Escape')    { fecharSugestoes(); return; }
+    if (ev.key === 'Enter' && sugAtiva >= 0) { ev.preventDefault(); escolherSugestao(sugAtiva); return; }
+  }
+  if (ev.key === 'Enter') {
+    /* leitor do coletor: digita o código e envia Enter */
+    ev.preventDefault();
+    fecharSugestoes();
+    const p = avaliarSku(true);
+    atualizarPreview();
+    if (p) { elQtd.focus(); elQtd.select(); }
+    else   { elDesc.focus(); }
+  }
+});
+
+elDesc.addEventListener('input', () => {
+  marcarErro('desc', false);
+  atualizarPreview();
+});
+elDesc.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter') { ev.preventDefault(); elQtd.focus(); elQtd.select(); }
+});
+
+function prepararNumerico(el, min, max, aoMudar) {
+  el.addEventListener('input', () => {
+    const limpo = el.value.replace(/\D+/g, '');
+    if (limpo !== el.value) el.value = limpo;
+    if (aoMudar) aoMudar();
+  });
+  el.addEventListener('blur', () => {
+    let n = parseInt(el.value || '0', 10);
+    if (isNaN(n)) n = 0;
+    if (el.value !== '' ) {
+      n = Math.max(min, Math.min(max, n));
+      el.value = String(n);
+    }
+    if (aoMudar) aoMudar();
+  });
+}
+
+prepararNumerico(elQtd, 0, 9999999, () => { marcarErro('qtd', false); atualizarPreview(); });
+prepararNumerico(elCop, 1, 20, () => {});
+
+elQtd.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter') { ev.preventDefault(); elEnd.focus(); elEnd.select(); }
+});
+
+function passo(el, delta, min, max) {
+  let n = parseInt(el.value || '0', 10);
+  if (isNaN(n)) n = 0;
+  n = Math.max(min, Math.min(max, n + delta));
+  el.value = String(n);
+  el.dispatchEvent(new Event('input'));
+}
+$('#qtd-menos').addEventListener('click', () => passo(elQtd, -1, 0, 9999999));
+$('#qtd-mais') .addEventListener('click', () => passo(elQtd,  1, 0, 9999999));
+$('#cop-menos').addEventListener('click', () => passo(elCop, -1, 1, 20));
+$('#cop-mais') .addEventListener('click', () => passo(elCop,  1, 1, 20));
+
+elEnd.addEventListener('input', () => {
+  const pos = elEnd.selectionStart;
+  elEnd.value = elEnd.value.toUpperCase();
+  try { elEnd.setSelectionRange(pos, pos); } catch (e) {}
+  marcarErro('end', false);
+  atualizarPreview();
+});
+elEnd.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter') { ev.preventDefault(); imprimir(); }
+});
+
+$('#btn-imprimir')  .addEventListener('click', imprimir);
+$('#btn-reimprimir').addEventListener('click', () => reimprimir());
+$('#btn-limpar')    .addEventListener('click', () => { limparTudo(); toast('Campos limpos.'); });
+
+/* =========================================================================
+   CSV — leitura (UTF-8 / ANSI, separador ; , ou TAB)
+   ========================================================================= */
+function decodificar(buffer) {
+  let txt = new TextDecoder('utf-8').decode(buffer);
+  if (txt.indexOf('\uFFFD') > -1) {
+    try { txt = new TextDecoder('windows-1252').decode(buffer); } catch (e) {}
+  }
+  return txt.replace(/^\uFEFF/, '');
+}
+
+function detectarSeparador(texto) {
+  const linha = (texto.split(/\r?\n/).find((l) => l.trim().length) || '');
+  if (linha.indexOf(';')  > -1) return ';';
+  if (linha.indexOf('\t') > -1) return '\t';
+  return ',';
+}
+
+function lerCsv(texto, sep) {
+  const linhas = [];
+  let linha = [], campo = '', aspas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (aspas) {
+      if (c === '"') {
+        if (texto[i + 1] === '"') { campo += '"'; i++; }
+        else aspas = false;
+      } else campo += c;
+    } else {
+      if (c === '"')      aspas = true;
+      else if (c === sep) { linha.push(campo); campo = ''; }
+      else if (c === '\n'){ linha.push(campo); linhas.push(linha); linha = []; campo = ''; }
+      else if (c === '\r'){ /* ignora */ }
+      else campo += c;
+    }
+  }
+  if (campo !== '' || linha.length) { linha.push(campo); linhas.push(linha); }
+  return linhas.filter((l) => l.some((c) => String(c).trim() !== ''));
+}
+
+const semAcento = (s) => String(s || '')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+function importarCsv(texto, substituir) {
+  const sep = detectarSeparador(texto);
+  const linhas = lerCsv(texto, sep);
+  if (!linhas.length) { toast('Arquivo vazio.', 'erro'); return; }
+
+  /* cabeçalho? */
+  let iSku = 0, iDesc = 1, inicio = 0;
+  const cab = linhas[0].map(semAcento);
+  const achouSku  = cab.findIndex((c) => c === 'sku' || c === 'codigo' || c === 'cod' || c === 'produto');
+  const achouDesc = cab.findIndex((c) => c.indexOf('descri') === 0 || c === 'produto' || c === 'nome');
+  if (achouSku > -1 && achouDesc > -1 && achouSku !== achouDesc) {
+    iSku = achouSku; iDesc = achouDesc; inicio = 1;
+  } else if (achouSku > -1) {
+    iSku = achouSku; iDesc = achouSku === 0 ? 1 : 0; inicio = 1;
+  }
+
+  const nova = substituir ? {} : Object.assign({}, BASE);
+  let novos = 0, atualizados = 0, ignorados = 0;
+
+  for (let i = inicio; i < linhas.length; i++) {
+    const l = linhas[i];
+    const sku  = limparSku(l[iSku]);
+    const desc = String(l[iDesc] == null ? '' : l[iDesc]).trim().replace(/\s+/g, ' ');
+    if (!sku) { ignorados++; continue; }
+    const k = chaveSku(sku);
+    if (nova[k]) {
+      if (nova[k].d !== desc && desc) atualizados++;
+    } else novos++;
+    nova[k] = { s: sku, d: desc };
+  }
+
+  BASE = nova;
+  if (!gravar(K.base, BASE)) return;
+  gravar(K.baseQdo, new Date().toISOString());
+  atualizarContadores();
+  desenharBase();
+  avaliarSku(true);
+  atualizarPreview();
+
+  toast(
+    (substituir ? 'Base substituída: ' : 'Importado: ') +
+    novos + ' novo(s), ' + atualizados + ' atualizado(s)' +
+    (ignorados ? ', ' + ignorados + ' ignorado(s)' : '') + '.',
+    'ok', 4200
+  );
+}
+
+let modoImport = 'add';
+const inputCsv = $('#arquivo-csv');
+
+$('#btn-add-csv').addEventListener('click', () => { modoImport = 'add'; inputCsv.click(); });
+$('#btn-sub-csv').addEventListener('click', () => { modoImport = 'sub'; inputCsv.click(); });
+
+inputCsv.addEventListener('change', () => {
+  const f = inputCsv.files && inputCsv.files[0];
+  if (!f) return;
+  const fr = new FileReader();
+  fr.onload = async () => {
+    let texto;
+    try { texto = decodificar(fr.result); }
+    catch (e) { toast('Não foi possível ler o arquivo.', 'erro'); inputCsv.value = ''; return; }
+    inputCsv.value = '';
+    /* a confirmação vem depois de escolher o arquivo: assim o seletor
+       continua abrindo dentro do toque do usuário */
+    if (modoImport === 'sub' && totalBase()) {
+      const segue = await perguntar(
+        'Apagar os ' + totalBase() + ' produtos atuais e usar só o conteúdo do arquivo?',
+        'Substituir tudo', true);
+      if (!segue) { toast('Importação cancelada.'); return; }
+    }
+    try { importarCsv(texto, modoImport === 'sub'); }
+    catch (e) { toast('Não foi possível ler o arquivo.', 'erro'); }
+  };
+  fr.onerror = () => { toast('Falha ao abrir o arquivo.', 'erro'); inputCsv.value = ''; };
+  fr.readAsArrayBuffer(f);
+});
+
+/* ---------- exportar / modelo ---------- */
+async function baixar(nome, conteudo) {
+  const blob = new Blob(['\uFEFF' + conteudo], { type: 'text/csv;charset=utf-8;' });
+  if (MODO_LINK) {
+    try {
+      const dl = await pDownloads;
+      if (!dl) { toast('Este link não consegue salvar arquivos.', 'erro', 4000); return false; }
+      await dl.save({ filename: nome, data: blob });
+      return true;
+    } catch (e) {
+      if (!e || e.code !== 'declined') toast('Não foi possível salvar o arquivo.', 'erro');
+      return false;
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nome;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  return true;
+}
+const aspear = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+
+$('#btn-exportar').addEventListener('click', () => {
+  if (!totalBase()) { toast('Base vazia.', 'erro'); return; }
+  const linhas = ['SKU;Descricao'];
+  Object.keys(BASE).sort().forEach((k) => {
+    linhas.push(aspear(BASE[k].s) + ';' + aspear(BASE[k].d));
+  });
+  baixar('base-produtos.csv', linhas.join('\r\n'))
+    .then((deuCerto) => { if (deuCerto) toast('CSV exportado.', 'ok'); });
+});
+
+$('#btn-modelo').addEventListener('click', () => {
+  baixar('modelo-produtos.csv', [
+    'SKU;Descricao',
+    '"001234";"Caixa Organizadora Plástica 50 L Empilhável"',
+    '"FER-0750";"Furadeira de Impacto 750 W, 2 Velocidades"',
+    '"PAL-PBR";"Palete PBR 1,00 x 1,20 m Madeira"'
+  ].join('\r\n')).then((deuCerto) => { if (deuCerto) toast('Modelo baixado.', 'ok'); });
+});
+
+$('#btn-exemplo').addEventListener('click', () => {
+  const exemplos = [
+    ['001234', 'Caixa Organizadora Plástica 50 L Empilhável'],
+    ['001235', 'Caixa Organizadora Plástica 30 L Empilhável'],
+    ['002040', 'Furadeira de Impacto 750 W, 2 Velocidades'],
+    ['002041', 'Parafusadeira a Bateria 12 V com 2 Baterias'],
+    ['003100', 'Luminária LED de Sobrepor 36 W 4000 K'],
+    ['004500', 'Rolo de Pintura Antigota 23 cm com Cabo'],
+    ['004510', 'Perfil de Alumínio 4,70 m Anodizado'],
+    ['005200', 'Cabo Flexível 2,5 mm² Azul Rolo 100 m'],
+    ['005201', 'Fita Adesiva 48 mm x 100 m Caixa com 6'],
+    ['006300', 'Palete PBR 1,00 x 1,20 m Madeira']
+  ];
+  exemplos.forEach((p) => { BASE[chaveSku(p[0])] = { s: p[0], d: p[1] }; });
+  gravar(K.base, BASE);
+  gravar(K.baseQdo, new Date().toISOString());
+  atualizarContadores();
+  desenharBase();
+  toast('10 produtos de exemplo adicionados.', 'ok');
+});
+
+$('#btn-limpar-base').addEventListener('click', async () => {
+  if (!totalBase()) { toast('Base já está vazia.'); return; }
+  const segue = await perguntar(
+    'Apagar os ' + totalBase() + ' produtos da base? Exporte antes, se precisar.',
+    'Apagar base', true);
+  if (!segue) return;
+  BASE = {};
+  gravar(K.base, BASE);
+  atualizarContadores();
+  desenharBase();
+  toast('Base apagada.', 'erro');
+});
+
+/* ---------- lista da base ---------- */
+const buscaBase = $('#busca-base');
+buscaBase.addEventListener('input', desenharBase);
+
+function desenharBase() {
+  const alvo = $('#lista-base');
+  const termo = buscaBase.value.trim().toUpperCase();
+  const chaves = Object.keys(BASE).sort();
+
+  $('#base-n').textContent = chaves.length.toLocaleString('pt-BR');
+  const quando = ler(K.baseQdo, null);
+  $('#base-quando').textContent = quando ? 'Atualizada em ' + agoraBR(quando) : 'Nunca importada';
+
+  if (!chaves.length) {
+    alvo.innerHTML = '<div class="vazio"><span class="ic">' + ic('i-file') + '</span>' +
+      'Base vazia. Importe um CSV com <b>SKU;Descricao</b> ou carregue os exemplos.</div>';
+    return;
+  }
+
+  const filtradas = termo
+    ? chaves.filter((k) => k.indexOf(termo) > -1 || BASE[k].d.toUpperCase().indexOf(termo) > -1)
+    : chaves;
+
+  if (!filtradas.length) {
+    alvo.innerHTML = '<div class="vazio"><span class="ic">' + ic('i-search') +
+      '</span>Nada encontrado.</div>';
+    return;
+  }
+
+  const mostrar = filtradas.slice(0, 200);
+  const lista = document.createElement('div');
+  lista.className = 'lista';
+
+  mostrar.forEach((k) => {
+    const p = BASE[k];
+    const item = document.createElement('div');
+    item.className = 'lista-item';
+
+    const txt = document.createElement('div');
+    txt.className = 'li-txt';
+    const b = document.createElement('b'); b.textContent = p.s;
+    const s = document.createElement('span'); s.textContent = p.d || '(sem descrição)';
+    txt.appendChild(b); txt.appendChild(s);
+
+    const usar = document.createElement('button');
+    usar.className = 'mini azul'; usar.type = 'button'; usar.textContent = 'Usar';
+    usar.addEventListener('click', () => {
+      elSku.value = p.s; elDesc.value = p.d;
+      fecharModais(); avaliarSku(false); atualizarPreview();
+      elQtd.focus();
+    });
+
+    const apagar = document.createElement('button');
+    apagar.className = 'mini vermelho'; apagar.type = 'button';
+    apagar.innerHTML = ic('i-trash');
+    apagar.setAttribute('aria-label', 'Remover ' + p.s);
+    apagar.addEventListener('click', () => {
+      delete BASE[k];
+      gravar(K.base, BASE);
+      atualizarContadores(); desenharBase();
+    });
+
+    item.appendChild(txt); item.appendChild(usar); item.appendChild(apagar);
+    lista.appendChild(item);
+  });
+
+  alvo.innerHTML = '';
+  alvo.appendChild(lista);
+  if (filtradas.length > mostrar.length) {
+    const p = document.createElement('p');
+    p.className = 'vazio';
+    p.textContent = 'Mostrando 200 de ' + filtradas.length.toLocaleString('pt-BR') +
+                    ' — refine a busca.';
+    alvo.appendChild(p);
+  }
+}
+
+/* =========================================================================
+   MODAIS
+   ========================================================================= */
+function abrirModal(id) {
+  const m = $(id);
+  if (!m) return;
+  m.hidden = false;
+  const f = m.querySelector('input, button');
+  if (f && !/iPhone|iPad|Android/i.test(navigator.userAgent)) { try { f.focus(); } catch (e) {} }
+}
+function fecharModais() {
+  if (!$('#modal-pergunta').hidden) responderPergunta(false);
+  $$('.modal').forEach((m) => {
+    if (!m.hidden && m.id === 'modal-cam') pararCamera();
+    m.hidden = true;
+  });
+}
+$('#pg-sim').addEventListener('click', () => responderPergunta(true));
+$('#pg-nao').addEventListener('click', () => responderPergunta(false));
+$$('[data-fechar]').forEach((b) => b.addEventListener('click', fecharModais));
+$$('.modal').forEach((m) => m.addEventListener('click', (ev) => {
+  if (ev.target === m) fecharModais();
+}));
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fecharModais(); });
+
+$('#btn-base').addEventListener('click', () => { desenharBase(); abrirModal('#modal-base'); });
+$('#btn-historico').addEventListener('click', () => { desenharHistorico(); abrirModal('#modal-hist'); });
+$('#btn-config').addEventListener('click', () => { abrirModal('#modal-config'); });
+
+$('#btn-limpar-hist').addEventListener('click', async () => {
+  if (!HIST.length) return;
+  if (!await perguntar('Limpar o histórico de impressões?', 'Limpar', true)) return;
+  HIST = []; gravar(K.hist, HIST);
+  atualizarContadores(); desenharHistorico();
+  toast('Histórico limpo.');
+});
+
+/* abas do modal de instalação */
+$$('.aba-nav button').forEach((b) => b.addEventListener('click', () => {
+  $$('.aba-nav button').forEach((o) => o.setAttribute('aria-selected', String(o === b)));
+  $$('[data-aba-painel]').forEach((p) => {
+    p.hidden = p.getAttribute('data-aba-painel') !== b.getAttribute('data-aba');
+  });
+}));
+
+/* =========================================================================
+   CONFIGURAÇÕES
+   ========================================================================= */
+function aplicarCfgNaTela() {
+  $('#cfg-qr').checked          = !!CFG.qr;
+  $('#cfg-som').checked         = !!CFG.som;
+  $('#cfg-auto-salvar').checked = !!CFG.autoSalvar;
+  $('#cfg-manter-end').checked  = !!CFG.manterEndereco;
+  $('#cfg-versao').textContent  = VERSAO;
+}
+$('#cfg-qr').addEventListener('change', (e) => {
+  CFG.qr = e.target.checked; salvarCfg(); atualizarPreview();
+});
+$('#cfg-som').addEventListener('change', (e) => { CFG.som = e.target.checked; salvarCfg(); });
+$('#cfg-auto-salvar').addEventListener('change', (e) => { CFG.autoSalvar = e.target.checked; salvarCfg(); });
+$('#cfg-manter-end').addEventListener('change', (e) => { CFG.manterEndereco = e.target.checked; salvarCfg(); });
+
+$('#btn-atualizar-cache').addEventListener('click', async () => {
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.update()));
+    }
+    if (window.caches) {
+      const nomes = await caches.keys();
+      await Promise.all(nomes.map((n) => caches.delete(n)));
+    }
+    toast('Recarregando…', 'ok', 1200);
+    setTimeout(() => location.reload(), 700);
+  } catch (e) { location.reload(); }
+});
+
+/* =========================================================================
+   CÂMERA (html5-qrcode)
+   ========================================================================= */
+const URL_QRLIB  = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+const URL_LEITOR = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+
+function carregarScript(url) {
+  return new Promise((ok, falha) => {
+    const existente = document.querySelector('script[data-src="' + url + '"]');
+    if (existente) {
+      if (existente.dataset.pronto === '1') return ok();
+      existente.addEventListener('load', () => ok());
+      existente.addEventListener('error', falha);
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = url; s.async = true; s.dataset.src = url;
+    s.onload = () => { s.dataset.pronto = '1'; ok(); };
+    s.onerror = falha;
+    document.head.appendChild(s);
+  });
+}
+
+let leitor = null, cameras = [], iCamera = 0, lendo = false;
+
+function bipar() {
+  if (!CFG.som) return;
+  vibrar(90);
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'square'; osc.frequency.value = 1760;
+    g.gain.setValueAtTime(0.08, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.16);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.17);
+    setTimeout(() => { try { ctx.close(); } catch (e) {} }, 400);
+  } catch (e) {}
+}
+
+/* interpreta o conteúdo lido: QR do próprio espelho ou código simples */
+function aplicarLeitura(texto) {
+  const bruto = String(texto || '').trim();
+  const m = bruto.match(/SKU:([^|]*)\|QTD:([^|]*)\|END:(.*)/i);
+  if (m) {
+    elSku.value = limparSku(m[1]);
+    const q = soDigitos(m[2]);
+    if (q) elQtd.value = q;
+    const e = m[3].trim().toUpperCase();
+    if (e) elEnd.value = e;
+  } else {
+    elSku.value = limparSku(bruto);
+  }
+  limparErros();
+  const p = avaliarSku(true);
+  atualizarPreview();
+  bipar();
+  toast(p ? 'SKU ' + limparSku(elSku.value) + ' reconhecido.' : 'Código lido — digite a descrição.',
+        p ? 'ok' : '', 2200);
+  setTimeout(() => {
+    if (p) { elQtd.focus(); elQtd.select(); } else elDesc.focus();
+  }, 60);
+}
+
+async function abrirCamera() {
+  abrirModal('#modal-cam');
+  const dica = $('#cam-dica');
+  dica.textContent = 'Carregando leitor…';
+
+  if (MODO_LINK) {
+    $('#leitor').style.display = 'none';
+    dica.innerHTML = 'A câmera não abre neste <b>link de teste</b> — o navegador ' +
+      'bloqueia a câmera em páginas abertas dentro de outra.<br><br>' +
+      'Use o <b>leitor do coletor</b> (ele digita o código e aperta Enter), ou ' +
+      'publique o app no servidor da empresa com HTTPS.';
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    dica.innerHTML = 'Este navegador não libera a câmera.<br>' +
+      'A câmera exige endereço <b>https://</b> (ou localhost). Use o leitor do coletor.';
+    return;
+  }
+
+  try { await carregarScript(URL_LEITOR); }
+  catch (e) {
+    dica.innerHTML = 'Não foi possível carregar o leitor.<br>' +
+      'Conecte-se à rede uma vez para guardar a biblioteca no aparelho.';
+    return;
+  }
+
+  try {
+    if (!leitor) leitor = new window.Html5Qrcode('leitor', { verbose: false });
+    if (!cameras.length) {
+      try { cameras = await window.Html5Qrcode.getCameras(); } catch (e) { cameras = []; }
+      const tras = cameras.findIndex((c) => /back|rear|traseira|environment/i.test(c.label));
+      if (tras > -1) iCamera = tras;
+    }
+    $('#btn-trocar-cam').hidden = cameras.length < 2;
+    await iniciarCamera();
+    dica.textContent = 'Aponte para o código de barras ou QR Code.';
+  } catch (e) {
+    dica.innerHTML = 'Câmera indisponível ou sem permissão.<br>' +
+      '<small>' + (e && e.message ? String(e.message).slice(0, 120) : '') + '</small>';
+  }
+}
+
+async function iniciarCamera() {
+  if (!leitor || lendo) return;
+  const cfg = {
+    fps: 12,
+    qrbox: (w, h) => {
+      const lado = Math.floor(Math.min(w, h) * 0.78);
+      return { width: lado, height: Math.floor(lado * 0.62) };
+    },
+    aspectRatio: 1.33,
+    rememberLastUsedCamera: true
+  };
+  const fonte = cameras.length ? { deviceId: { exact: cameras[iCamera].id } }
+                               : { facingMode: 'environment' };
+  lendo = true;
+  await leitor.start(fonte, cfg, (texto) => {
+    pararCamera();
+    fecharModais();
+    aplicarLeitura(texto);
+  }, () => { /* quadros sem código: silencioso */ });
+}
+
+function pararCamera() {
+  if (!leitor || !lendo) return;
+  lendo = false;
+  try { leitor.stop().then(() => { try { leitor.clear(); } catch (e) {} }).catch(() => {}); }
+  catch (e) {}
+}
+
+$('#btn-camera').addEventListener('click', abrirCamera);
+$('#btn-trocar-cam').addEventListener('click', async () => {
+  if (cameras.length < 2) return;
+  pararCamera();
+  iCamera = (iCamera + 1) % cameras.length;
+  setTimeout(() => { iniciarCamera().catch(() => {}); }, 350);
+});
+
+/* =========================================================================
+   INSTALAÇÃO (PWA)
+   ========================================================================= */
+let promptInstalar = null;
+const btnInstalar = $('#btn-instalar');
+const btnInstalarAgora = $('#btn-instalar-agora');
+
+const ehStandalone = () =>
+  window.matchMedia('(display-mode: standalone)').matches ||
+  window.navigator.standalone === true;
+
+window.addEventListener('beforeinstallprompt', (ev) => {
+  ev.preventDefault();
+  promptInstalar = ev;
+  btnInstalar.hidden = false;
+  btnInstalarAgora.hidden = false;
+});
+
+window.addEventListener('appinstalled', () => {
+  promptInstalar = null;
+  btnInstalar.hidden = true;
+  fecharModais();
+  toast('Aplicativo instalado.', 'ok');
+});
+
+btnInstalar.addEventListener('click', async () => {
+  if (promptInstalar) {
+    promptInstalar.prompt();
+    try {
+      const r = await promptInstalar.userChoice;
+      if (r && r.outcome === 'accepted') toast('Instalando…', 'ok');
+    } catch (e) {}
+    promptInstalar = null;
+    btnInstalarAgora.hidden = true;
+    return;
+  }
+  abrirModalInstalar();
+});
+btnInstalarAgora.addEventListener('click', () => { fecharModais(); btnInstalar.click(); });
+
+function abrirModalInstalar() {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/i.test(ua) ||
+              (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(ua);
+  const alvo = ios ? 'ios' : (android ? 'android' : 'desktop');
+  const bt = $$('.aba-nav button').find((b) => b.getAttribute('data-aba') === alvo);
+  if (bt) bt.click();
+
+  const nota = $('#nota-inst');
+  if (MODO_LINK) {
+    nota.innerHTML = '<b>Você está no link de teste.</b> A instalação na tela inicial ' +
+      'funciona na versão publicada no servidor da empresa — os passos ao lado valem ' +
+      'para ela. Veja o arquivo <b>LEIAME.md</b> da pasta do projeto.';
+  } else if (location.protocol === 'file:') {
+    nota.innerHTML = '<b>Atenção:</b> esta página foi aberta como arquivo local ' +
+      '(<code>file://</code>). Para instalar e funcionar offline, publique a pasta em ' +
+      'um endereço <b>http://</b> ou <b>https://</b>.';
+  }
+  abrirModal('#modal-inst');
+}
+
+/* =========================================================================
+   SERVICE WORKER / OFFLINE
+   ========================================================================= */
+const chipOffline = $('#chip-offline');
+
+function marcarOffline(texto, ok) {
+  chipOffline.textContent = texto;
+  chipOffline.classList.toggle('off', !ok);
+}
+
+if (MODO_LINK) {
+  marcarOffline('Link de teste · gera PDF', false);
+} else if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then((reg) => {
+        marcarOffline('Funciona offline ✓', true);
+        reg.addEventListener('updatefound', () => {
+          const novo = reg.installing;
+          if (!novo) return;
+          novo.addEventListener('statechange', () => {
+            if (novo.state === 'installed' && navigator.serviceWorker.controller) {
+              toast('Nova versão disponível — recarregue a página.', '', 5000);
+            }
+          });
+        });
+      })
+      .catch(() => marcarOffline('Offline indisponível', false));
+  });
+} else {
+  marcarOffline(location.protocol === 'file:' ? 'Abra por um servidor' : 'Offline indisponível', false);
+}
+
+window.addEventListener('online',  () => toast('Conexão restabelecida.', 'ok', 1600));
+window.addEventListener('offline', () => toast('Sem internet — o app continua funcionando.', '', 2600));
+
+/* =========================================================================
+   EMPRESA — o VerAI serve a várias; o nome fica neste aparelho
+   ========================================================================= */
+function aplicarEmpresa() {
+  const nome = String(CFG.empresa || '').trim();
+  const selo = $('#sh-empresa');
+  selo.textContent = nome.toUpperCase();
+  selo.hidden = !nome;
+  $('#rot-empresa').textContent = nome || 'Definir empresa';
+  $('#btn-empresa').classList.toggle('destaque', !nome);
+  $('#btn-empresa').title = nome
+    ? 'Empresa: ' + nome + ' — tocar para alterar'
+    : 'Defina o nome da empresa que sai no espelho';
+}
+
+function abrirEmpresa() {
+  $('#cfg-empresa').value = String(CFG.empresa || '');
+  abrirModal('#modal-empresa');
+  setTimeout(() => {
+    try { $('#cfg-empresa').focus(); $('#cfg-empresa').select(); } catch (e) {}
+  }, 60);
+}
+
+function salvarEmpresa() {
+  CFG.empresa = $('#cfg-empresa').value.trim().replace(/\s+/g, ' ').slice(0, 24);
+  salvarCfg();
+  aplicarEmpresa();
+  renderFolha(dadosAtuais());
+  fecharModais();
+  toast(CFG.empresa
+    ? 'Empresa definida: ' + CFG.empresa
+    : 'Espelho sem identificação de empresa.', 'ok');
+}
+
+$('#btn-empresa').addEventListener('click', abrirEmpresa);
+$('#btn-salvar-empresa').addEventListener('click', salvarEmpresa);
+$('#cfg-empresa').addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter') { ev.preventDefault(); salvarEmpresa(); }
+});
+
+/* =========================================================================
+   TEMA CLARO / ESCURO
+   ========================================================================= */
+const COR_BARRA = { claro: '#0b2545', escuro: '#070f1b' };
+
+function aplicarTema(tema) {
+  document.documentElement.dataset.tema = tema;
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', COR_BARRA[tema] || COR_BARRA.claro);
+  const uso = $('#btn-tema').querySelector('use');
+  if (uso) uso.setAttribute('href', tema === 'escuro' ? '#i-sun' : '#i-moon');
+  $('#btn-tema').setAttribute('aria-label',
+    tema === 'escuro' ? 'Mudar para o tema claro' : 'Mudar para o tema escuro');
+}
+
+function temaInicial() {
+  const salvo = ler(K.tema, null);
+  if (salvo === 'claro' || salvo === 'escuro') return salvo;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'escuro' : 'claro';
+}
+
+$('#btn-tema').addEventListener('click', () => {
+  const novo = document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro';
+  aplicarTema(novo);
+  gravar(K.tema, novo);
+});
+
+/* =========================================================================
+   CONTADORES
+   ========================================================================= */
+function atualizarContadores() {
+  $('#badge-base').textContent = totalBase().toLocaleString('pt-BR');
+  $('#badge-hist').textContent = HIST.length;
+  $('#btn-reimprimir').disabled = !HIST.length;
+}
+
+/* =========================================================================
+   INÍCIO
+   ========================================================================= */
+function iniciar() {
+  aplicarTema(temaInicial());
+  aplicarEmpresa();
+  aplicarCfgNaTela();
+  atualizarContadores();
+
+  elEnd.value = ler(K.end, '') || '';
+  elCop.value = '1';
+
+  escalarFolha();
+  atualizarPreview();
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => { escalarFolha(); }).observe(wrap);
+  }
+  window.addEventListener('resize', escalarFolha);
+  window.addEventListener('orientationchange', () => setTimeout(escalarFolha, 250));
+
+  if (ehStandalone()) btnInstalar.hidden = true;
+
+  if (MODO_LINK) {
+    $('#faixa-teste').hidden = false;
+    $('#btn-imprimir').innerHTML = ic('i-file') + ' GERAR PDF A4';
+    $('.dica-print').innerHTML =
+      'Abra o PDF e use <b>Imprimir</b> do aparelho · <b>A4 · Paisagem</b>';
+    $('#btn-reimprimir').innerHTML = ic('i-redo') + ' Repetir último';
+  }
+  $('#ft-fechar').addEventListener('click', () => { $('#faixa-teste').hidden = true; });
+
+  /* quem abre de fora da organização não recebe o canal de downloads:
+     avisa na própria faixa, em vez de deixar descobrir no clique */
+  if (MODO_LINK) {
+    pDownloads.then((dl) => {
+      if (dl) return;
+      const p = $('#faixa-teste p');
+      if (p) {
+        p.innerHTML = '<b>Somente prévia.</b> Este link não consegue salvar o PDF ' +
+          'para você — isso vale para quem está fora da organização. Dá para conferir ' +
+          'a folha, a base e os campos; para imprimir, use a versão do servidor.';
+      }
+      $('#faixa-teste').hidden = false;
+    });
+  }
+
+  /* biblioteca de QR: carrega em segundo plano e fica no cache offline */
+  carregarScript(URL_QRLIB)
+    .then(() => { qrLibPronta = true; atualizarPreview(); })
+    .catch(() => { qrLibPronta = false; folha.classList.add('sem-qr'); });
+
+  /* o foco inicial vai para o SKU: pronto para o leitor do coletor */
+  setTimeout(() => { try { elSku.focus(); } catch (e) {} }, 120);
+
+  /* reforço: clicar em área vazia devolve o foco ao SKU */
+  document.addEventListener('click', (ev) => {
+    if (ev.target === document.body || ev.target.classList.contains('app')) {
+      if ($$('.modal').every((m) => m.hidden)) elSku.focus();
+    }
+  });
+
+  /* atalhos de teclado */
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'F2') { ev.preventDefault(); imprimir(); }
+    if (ev.key === 'F4') { ev.preventDefault(); elSku.focus(); elSku.select(); }
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', iniciar);
+} else iniciar();
+
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
