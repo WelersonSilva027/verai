@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>VerAI — Espelho de Palete</title>
-<meta name="claude:search" content="VerAI e um gerador de espelhos de identificacao de paletes para estoque: uma folha A4 em paisagem com descricao do produto, SKU, quantidade e endereco em letras enormes, para colar no palete. Serve a varias empresas, cada uma com seu nome no cabecalho. Tem base de produtos importada de planilha CSV, leitura de codigo de barras, historico de impressoes e previa da folha em tamanho real. Tambem chamado de etiqueta de palete, ficha de palete ou cartao de identificacao de estoque." />
+<meta name="claude:search" content="VerAI e um gerador de espelhos de identificacao de paletes para estoque: uma folha A4 em paisagem com descricao do produto, quantidade e o SKU em letras enormes, para colar no palete. Serve a varias empresas, cada uma com seu nome no cabecalho. Tem base de produtos importada de planilha CSV, leitura de codigo de barras, historico de impressoes e previa da folha em tamanho real. Tambem chamado de etiqueta de palete, ficha de palete ou cartao de identificacao de estoque." />
 <meta name="description" content="VerAI — gerador de espelhos de identificação de paletes em folha A4 paisagem, para qualquer empresa." />
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -537,23 +537,9 @@ textarea.entrada{resize:vertical;min-height:86px;font-size:1.02rem;line-height:1
   margin-left:.22em;color:#334155;white-space:nowrap;
 }
 
-.sh-linha{display:flex;gap:2.6mm;min-width:0}
-.sh-desc {flex:30 1 0;min-height:0}
-.sh-meio {flex:34 1 0;min-height:0}
-.sh-baixo{flex:36 1 0;min-height:0}
-.sh-meio .sh-sku{flex:1.35;min-width:0}
-.sh-meio .sh-qtd{flex:1;min-width:0}
-.sh-baixo .sh-end{flex:1;min-width:0}
-
-.sh-qr{
-  flex:none;width:52mm;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:1.2mm;padding:2mm;
-  border:0.7mm solid #0b2545;border-radius:2mm;
-}
-.sh-qr img{width:40mm;height:40mm;display:block;image-rendering:pixelated}
-.sh-qr figcaption{font-size:3.1mm;font-weight:800;letter-spacing:.12em;color:#334155}
-.folha.sem-qr .sh-qr{display:none}
+.sh-desc{flex:30 1 0;min-height:0}
+.sh-qtd {flex:28 1 0;min-height:0}
+.sh-sku {flex:42 1 0;min-height:0}   /* o SKU manda na folha */
 
 /* ----------------------------------------------------- 9. IMPRESSÃO ---- */
 #print-root{display:none}
@@ -944,15 +930,6 @@ textarea.entrada{resize:vertical;min-height:86px;font-size:1.02rem;line-height:1
       </div>
     </div>
 
-    <div class="campo" id="c-end">
-      <label for="endereco">Endereço / Localização</label>
-      <input class="entrada mono" type="text" id="endereco" placeholder="Ex.: A-12-03"
-             autocomplete="off" autocapitalize="characters" spellcheck="false"
-             enterkeyhint="done" />
-      <p class="msg-erro"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>Informe o endereço do palete.</p>
-      <p class="ajuda">Fica guardado entre impressões.</p>
-    </div>
-
     <div class="acoes">
       <button class="btn btn-imprimir" id="btn-imprimir" type="button"><svg class="ico" aria-hidden="true"><use href="#i-print"/></svg> IMPRIMIR</button>
       <p class="dica-print">Na janela de impressão: <b>A4 · Paisagem · Margens: Nenhuma</b></p>
@@ -984,26 +961,14 @@ textarea.entrada{resize:vertical;min-height:86px;font-size:1.02rem;line-height:1
           <div class="sh-fit"><div class="sh-val" id="sh-desc">—</div></div>
         </div>
 
-        <div class="sh-linha sh-meio">
-          <div class="sh-bloco sh-sku">
-            <div class="sh-cap">SKU</div>
-            <div class="sh-fit"><div class="sh-val num" id="sh-sku">—</div></div>
-          </div>
-          <div class="sh-bloco sh-qtd">
-            <div class="sh-cap">Quantidade</div>
-            <div class="sh-fit"><div class="sh-val num" id="sh-qtd">—</div></div>
-          </div>
+        <div class="sh-bloco sh-qtd">
+          <div class="sh-cap">Quantidade</div>
+          <div class="sh-fit"><div class="sh-val num" id="sh-qtd">—</div></div>
         </div>
 
-        <div class="sh-linha sh-baixo">
-          <div class="sh-bloco sh-end">
-            <div class="sh-cap">Endereço</div>
-            <div class="sh-fit"><div class="sh-val num" id="sh-end">—</div></div>
-          </div>
-          <figure class="sh-qr" id="sh-qr">
-            <img id="sh-qr-img" alt="" />
-            <figcaption>LEITURA RÁPIDA</figcaption>
-          </figure>
+        <div class="sh-bloco sh-sku">
+          <div class="sh-cap">SKU</div>
+          <div class="sh-fit"><div class="sh-val num" id="sh-sku">—</div></div>
         </div>
       </div>
     </div>
@@ -1012,9 +977,6 @@ textarea.entrada{resize:vertical;min-height:86px;font-size:1.02rem;line-height:1
 
 <!-- Folhas clonadas só para impressão -->
 <div id="print-root" aria-hidden="true"></div>
-
-<!-- Render oculto do QR (origem da imagem) -->
-<div id="qr-render" style="position:fixed;left:-9999px;top:-9999px"></div>
 
 <!-- ===================== MODAL: BASE ===================== -->
 <div class="modal" id="modal-base" hidden>
@@ -1148,13 +1110,6 @@ textarea.entrada{resize:vertical;min-height:86px;font-size:1.02rem;line-height:1
     </div>
     <div class="modal-corpo">
       <label class="opcao">
-        <input type="checkbox" id="cfg-qr" />
-        <span class="o-txt">
-          <b>Imprimir QR Code na folha</b>
-          <span>Permite reler SKU, quantidade e endereço pela câmera.</span>
-        </span>
-      </label>
-      <label class="opcao">
         <input type="checkbox" id="cfg-som" />
         <span class="o-txt">
           <b>Bipe ao ler código</b>
@@ -1166,13 +1121,6 @@ textarea.entrada{resize:vertical;min-height:86px;font-size:1.02rem;line-height:1
         <span class="o-txt">
           <b>Salvar SKU novo automaticamente</b>
           <span>Ao imprimir, grava na base o SKU que ainda não existe.</span>
-        </span>
-      </label>
-      <label class="opcao">
-        <input type="checkbox" id="cfg-manter-end" />
-        <span class="o-txt">
-          <b>Manter o endereço após imprimir</b>
-          <span>Limpa só SKU, descrição e quantidade.</span>
         </span>
       </label>
 
@@ -1248,7 +1196,7 @@ textarea.entrada{resize:vertical;min-height:86px;font-size:1.02rem;line-height:1
 (function () {
 'use strict';
 
-const VERSAO = '1.1.0';
+const VERSAO = '1.2.0';
 const PX_MM  = 96 / 25.4;              /* 1 mm em px CSS */
 const LARG_FOLHA = 297 * PX_MM;        /* 1122.52 px */
 const ALT_FOLHA  = 209.6 * PX_MM;
@@ -1278,7 +1226,6 @@ function aguardarDownloads(ms) {
 const K = {
   base:    'espelho.base.v1',
   hist:    'espelho.hist.v1',
-  end:     'espelho.endereco.v1',
   cfg:     'espelho.config.v1',
   tema:    'espelho.tema.v1',
   baseQdo: 'espelho.base.quando.v1'
@@ -1314,7 +1261,7 @@ function gravar(chave, valor) {
 let BASE = ler(K.base, {});
 let HIST = ler(K.hist, []);
 let CFG  = Object.assign({
-  qr: true, som: true, autoSalvar: true, manterEndereco: true, empresa: ''
+  som: true, autoSalvar: true, empresa: ''
 }, ler(K.cfg, {}));
 
 function salvarCfg() { gravar(K.cfg, CFG); }
@@ -1356,15 +1303,13 @@ const elSku    = $('#sku');
 const elDesc   = $('#descricao');
 const elQtd    = $('#quantidade');
 const elCop    = $('#copias');
-const elEnd    = $('#endereco');
 
 const folha    = $('#folha');
 const wrap     = $('#folha-wrap');
 const printRoot= $('#print-root');
 
 const shDesc = $('#sh-desc'), shSku = $('#sh-sku'),
-      shQtd  = $('#sh-qtd'),  shEnd = $('#sh-end'),
-      shMeta = $('#sh-meta'), shQrImg = $('#sh-qr-img');
+      shQtd  = $('#sh-qtd'),  shMeta = $('#sh-meta');
 
 /* =========================================================================
    TOAST
@@ -1416,7 +1361,6 @@ function dadosAtuais() {
     sku:    limparSku(elSku.value),
     desc:   elDesc.value.trim().replace(/\s+/g, ' '),
     qtd:    soDigitos(elQtd.value),
-    end:    elEnd.value.trim().toUpperCase(),
     copias: Math.min(20, Math.max(1, parseInt(soDigitos(elCop.value) || '1', 10)))
   };
 }
@@ -1425,8 +1369,7 @@ function dadosAtuais() {
    VALIDAÇÃO
    ========================================================================= */
 const campos = {
-  sku:  $('#c-sku'),  desc: $('#c-desc'),
-  qtd:  $('#c-qtd'),  end:  $('#c-end')
+  sku: $('#c-sku'), desc: $('#c-desc'), qtd: $('#c-qtd')
 };
 
 function marcarErro(nome, temErro) {
@@ -1449,7 +1392,6 @@ function validar() {
   if (!d.sku)                       falhas.push(['sku', elSku]);
   if (!d.desc)                      falhas.push(['desc', elDesc]);
   if (!(parseInt(d.qtd, 10) > 0))   falhas.push(['qtd', elQtd]);
-  if (!d.end)                       falhas.push(['end', elEnd]);
 
   Object.keys(campos).forEach((n) => marcarErro(n, false));
   falhas.forEach((f) => marcarErro(f[0], true));
@@ -1463,40 +1405,6 @@ function validar() {
     return false;
   }
   return true;
-}
-
-/* =========================================================================
-   QR CODE  (gera imagem, para que os clones de impressão funcionem)
-   ========================================================================= */
-let qrLibPronta = typeof window.QRCode !== 'undefined';
-
-function textoQr(d) {
-  return 'SKU:' + d.sku + '|QTD:' + d.qtd + '|END:' + d.end;
-}
-
-function montarQr(d) {
-  const alvo = $('#sh-qr');
-  if (!CFG.qr || !d.sku) { folha.classList.add('sem-qr'); return; }
-  if (!qrLibPronta) { folha.classList.add('sem-qr'); return; }
-  try {
-    const box = $('#qr-render');
-    box.innerHTML = '';
-    new window.QRCode(box, {
-      text: textoQr(d), width: 320, height: 320,
-      colorDark: '#000000', colorLight: '#ffffff',
-      correctLevel: window.QRCode.CorrectLevel.M
-    });
-    const cv = box.querySelector('canvas');
-    const im = box.querySelector('img');
-    let src = '';
-    if (cv && cv.width) { try { src = cv.toDataURL('image/png'); } catch (e) {} }
-    if (!src && im && im.src) src = im.src;
-    if (src) { shQrImg.src = src; folha.classList.remove('sem-qr'); }
-    else     { folha.classList.add('sem-qr'); }
-  } catch (e) {
-    folha.classList.add('sem-qr');
-  }
-  if (alvo) alvo.setAttribute('aria-hidden', 'true');
 }
 
 /* =========================================================================
@@ -1520,10 +1428,9 @@ function ajustarFonte(el, maxPx, minPx) {
   el.style.fontSize = melhor + 'px';
 }
 function ajustarTodasAsFontes() {
-  ajustarFonte(shDesc, Math.round(42 * PX_MM), Math.round(7 * PX_MM));
-  ajustarFonte(shSku,  Math.round(46 * PX_MM), Math.round(8 * PX_MM));
-  ajustarFonte(shQtd,  Math.round(46 * PX_MM), Math.round(8 * PX_MM));
-  ajustarFonte(shEnd,  Math.round(50 * PX_MM), Math.round(8 * PX_MM));
+  ajustarFonte(shDesc, Math.round(40 * PX_MM), Math.round(7 * PX_MM));
+  ajustarFonte(shQtd,  Math.round(44 * PX_MM), Math.round(8 * PX_MM));
+  ajustarFonte(shSku,  Math.round(68 * PX_MM), Math.round(10 * PX_MM));
 }
 
 /* =========================================================================
@@ -1538,12 +1445,10 @@ function agoraBR(dt) {
 function renderFolha(d, quando) {
   shDesc.textContent = d.desc || '—';
   shSku.textContent  = d.sku  || '—';
-  shEnd.textContent  = d.end  || '—';
   shQtd.innerHTML = d.qtd
     ? Number(d.qtd).toLocaleString('pt-BR') + '<span class="un">UN</span>'
     : '—';
   shMeta.textContent = agoraBR(quando);
-  montarQr(d);
   ajustarTodasAsFontes();
 }
 
@@ -1615,7 +1520,7 @@ function blocoPdf(doc, x, y, w, h, titulo) {
   return { vx: x + 3.2, vy: y + hCap + 1.5, vw: w - 6.4, vh: h - hCap - 4.2 };
 }
 
-function desenharFolhaPdf(doc, d, quando, qrSrc) {
+function desenharFolhaPdf(doc, d, quando) {
   const M = 5, L = 297, A = 210;
   const x0 = M, larg = L - 2 * M, yFim = A - M;
   const hTopo = 8.4, gap = 2.6;
@@ -1649,25 +1554,18 @@ function desenharFolhaPdf(doc, d, quando, qrSrc) {
   /* ---- os três blocos dividem o resto da folha, como na prévia ---- */
   const yB = M + hTopo + gap;
   const disp = yFim - yB - 2 * gap;
-  const h1 = disp * 0.30, h2 = disp * 0.34, h3 = disp * 0.36;
+  const h1 = disp * 0.30, h2 = disp * 0.28, h3 = disp * 0.42;
 
   let c = blocoPdf(doc, x0, yB, larg, h1, 'Descrição do produto');
   doc.setFont('helvetica', 'bold');
-  textoCentralizado(doc, d.desc || '—', c, 42, 6);
+  textoCentralizado(doc, d.desc || '—', c, 40, 6);
 
   const y2 = yB + h1 + gap;
-  const lSku = (larg - gap) * 1.35 / 2.35;
-  const lQtd = (larg - gap) - lSku;
-
-  c = blocoPdf(doc, x0, y2, lSku, h2, 'SKU');
-  doc.setFont('helvetica', 'bold');
-  textoCentralizado(doc, d.sku || '—', c, 46, 6);
-
-  c = blocoPdf(doc, x0 + lSku + gap, y2, lQtd, h2, 'Quantidade');
+  c = blocoPdf(doc, x0, y2, larg, h2, 'Quantidade');
   doc.setFont('helvetica', 'bold');
   if (d.qtd) {
     const num = Number(d.qtd).toLocaleString('pt-BR');
-    const r = encaixarPdf(doc, num, c.vw * 0.78, c.vh, 46, 6);
+    const r = encaixarPdf(doc, num, c.vw * 0.78, c.vh, 44, 6);
     const tamUn = r.tam * 0.42;
     doc.setFontSize(r.tam * PT);
     const wNum = doc.getTextWidth(num);
@@ -1682,46 +1580,24 @@ function desenharFolhaPdf(doc, d, quando, qrSrc) {
     doc.text('UN', bx + wNum + 2, by, { charSpace: 0.4 });
     doc.setTextColor(0, 0, 0);
   } else {
-    textoCentralizado(doc, '—', c, 46, 6);
+    textoCentralizado(doc, '—', c, 44, 6);
   }
 
-  /* ---- endereço + QR ---- */
+  /* ---- SKU: o maior bloco da folha ---- */
   const y3 = y2 + h2 + gap;
-  const temQr = !!qrSrc;
-  const lQr = 52;
-  const lEnd = larg - (temQr ? lQr + gap : 0);
-
-  c = blocoPdf(doc, x0, y3, lEnd, h3, 'Endereço');
+  c = blocoPdf(doc, x0, y3, larg, h3, 'SKU');
   doc.setFont('helvetica', 'bold');
-  textoCentralizado(doc, d.end || '—', c, 50, 6);
-
-  if (temQr) {
-    const qx = x0 + lEnd + gap;
-    doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]);
-    doc.roundedRect(qx, y3, lQr, h3, 2, 2, 'F');
-    doc.setFillColor(255, 255, 255);
-    doc.roundedRect(qx + 0.7, y3 + 0.7, lQr - 1.4, h3 - 1.4, 1.4, 1.4, 'F');
-    const lado = 40;
-    try {
-      doc.addImage(qrSrc, 'PNG', qx + (lQr - lado) / 2, y3 + (h3 - lado) / 2 - 3, lado, lado);
-    } catch (e) {}
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(3.1 * PT);
-    doc.setTextColor(CINZA[0], CINZA[1], CINZA[2]);
-    doc.text('LEITURA RÁPIDA', qx + lQr / 2, y3 + h3 - 4.5,
-             { align: 'center', charSpace: 0.35 });
-    doc.setTextColor(0, 0, 0);
-  }
+  textoCentralizado(doc, d.sku || '—', c, 68, 6);
 }
 
-async function gerarPdf(d, copias, quando, qrSrc) {
+async function gerarPdf(d, copias, quando) {
   await carregarScript(URL_JSPDF);
   const JsPDF = window.jspdf && window.jspdf.jsPDF;
   if (!JsPDF) throw new Error('biblioteca de PDF indisponível');
   const doc = new JsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
   for (let i = 0; i < copias; i++) {
     if (i) doc.addPage('a4', 'landscape');
-    desenharFolhaPdf(doc, d, quando, qrSrc);
+    desenharFolhaPdf(doc, d, quando);
   }
   return doc.output('blob');
 }
@@ -1729,12 +1605,10 @@ async function gerarPdf(d, copias, quando, qrSrc) {
 async function baixarEspelhoPdf(d) {
   const btn = $('#btn-imprimir');
   const rotulo = btn.innerHTML;
-  const qrSrc = (CFG.qr && shQrImg.src && shQrImg.src.indexOf('data:image') === 0)
-    ? shQrImg.src : '';
   btn.disabled = true;
   btn.innerHTML = ic('i-refresh', 'girando') + ' GERANDO PDF…';
   try {
-    const blob = await gerarPdf(d, d.copias, Date.now(), qrSrc);
+    const blob = await gerarPdf(d, d.copias, Date.now());
     const dl = await aguardarDownloads(15000);
     if (dl === 'demorou') {
       toast('O navegador ainda não liberou o download. Tente de novo em instantes.',
@@ -1814,7 +1688,6 @@ function imprimir() {
 
   renderFolha(d);
   registrarHistorico(d);
-  gravar(K.end, d.end);
 
   if (MODO_LINK) {                       /* link de teste: sai como PDF */
     baixarEspelhoPdf(d).then((deuCerto) => { if (deuCerto) limparParcial(); });
@@ -1842,7 +1715,7 @@ function reimprimir(reg) {
    ========================================================================= */
 function registrarHistorico(d) {
   HIST.unshift({
-    sku: d.sku, desc: d.desc, qtd: d.qtd, end: d.end,
+    sku: d.sku, desc: d.desc, qtd: d.qtd,
     copias: d.copias, ts: Date.now()
   });
   HIST = HIST.slice(0, 20);
@@ -1865,7 +1738,7 @@ function desenharHistorico() {
     const txt = document.createElement('div');
     txt.className = 'li-txt';
     const b = document.createElement('b');
-    b.textContent = h.sku + '  ·  ' + Number(h.qtd || 0).toLocaleString('pt-BR') + ' un  ·  ' + h.end;
+    b.textContent = h.sku + '  ·  ' + Number(h.qtd || 0).toLocaleString('pt-BR') + ' un';
     const s = document.createElement('span');
     s.textContent = h.desc;
     txt.appendChild(b); txt.appendChild(s);
@@ -1895,20 +1768,18 @@ function preencherFormulario(d) {
   elSku.value  = d.sku  || '';
   elDesc.value = d.desc || '';
   elQtd.value  = d.qtd  || '';
-  elEnd.value  = d.end  || '';
   elCop.value  = d.copias || 1;
   limparErros();
   avaliarSku(false);
   atualizarPreview();
 }
 
-/* após imprimir: limpa SKU, descrição e quantidade; mantém endereço */
+/* após imprimir: deixa o formulário pronto para o próximo palete */
 function limparParcial() {
   elSku.value = '';
   elDesc.value = '';
   elQtd.value = '';
   elCop.value = '1';
-  if (!CFG.manterEndereco) elEnd.value = '';
   limparErros();
   esconderAviso();
   atualizarPreview();
@@ -1917,7 +1788,6 @@ function limparParcial() {
 }
 
 function limparTudo() {
-  elEnd.value = '';
   limparParcial();
   $('#toast').className = '';
 }
@@ -2080,8 +1950,9 @@ function prepararNumerico(el, min, max, aoMudar) {
 prepararNumerico(elQtd, 0, 9999999, () => { marcarErro('qtd', false); atualizarPreview(); });
 prepararNumerico(elCop, 1, 20, () => {});
 
+/* quantidade é agora o último campo: Enter manda imprimir */
 elQtd.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Enter') { ev.preventDefault(); elEnd.focus(); elEnd.select(); }
+  if (ev.key === 'Enter') { ev.preventDefault(); imprimir(); }
 });
 
 function passo(el, delta, min, max) {
@@ -2096,16 +1967,6 @@ $('#qtd-mais') .addEventListener('click', () => passo(elQtd,  1, 0, 9999999));
 $('#cop-menos').addEventListener('click', () => passo(elCop, -1, 1, 20));
 $('#cop-mais') .addEventListener('click', () => passo(elCop,  1, 1, 20));
 
-elEnd.addEventListener('input', () => {
-  const pos = elEnd.selectionStart;
-  elEnd.value = elEnd.value.toUpperCase();
-  try { elEnd.setSelectionRange(pos, pos); } catch (e) {}
-  marcarErro('end', false);
-  atualizarPreview();
-});
-elEnd.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Enter') { ev.preventDefault(); imprimir(); }
-});
 
 $('#btn-imprimir')  .addEventListener('click', imprimir);
 $('#btn-reimprimir').addEventListener('click', () => reimprimir());
@@ -2434,18 +2295,12 @@ $$('.aba-nav button').forEach((b) => b.addEventListener('click', () => {
    CONFIGURAÇÕES
    ========================================================================= */
 function aplicarCfgNaTela() {
-  $('#cfg-qr').checked          = !!CFG.qr;
   $('#cfg-som').checked         = !!CFG.som;
   $('#cfg-auto-salvar').checked = !!CFG.autoSalvar;
-  $('#cfg-manter-end').checked  = !!CFG.manterEndereco;
   $('#cfg-versao').textContent  = VERSAO;
 }
-$('#cfg-qr').addEventListener('change', (e) => {
-  CFG.qr = e.target.checked; salvarCfg(); atualizarPreview();
-});
 $('#cfg-som').addEventListener('change', (e) => { CFG.som = e.target.checked; salvarCfg(); });
 $('#cfg-auto-salvar').addEventListener('change', (e) => { CFG.autoSalvar = e.target.checked; salvarCfg(); });
-$('#cfg-manter-end').addEventListener('change', (e) => { CFG.manterEndereco = e.target.checked; salvarCfg(); });
 
 $('#btn-atualizar-cache').addEventListener('click', async () => {
   try {
@@ -2465,7 +2320,6 @@ $('#btn-atualizar-cache').addEventListener('click', async () => {
 /* =========================================================================
    CÂMERA (html5-qrcode)
    ========================================================================= */
-const URL_QRLIB  = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
 const URL_LEITOR = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
 
 function carregarScript(url) {
@@ -2504,16 +2358,14 @@ function bipar() {
   } catch (e) {}
 }
 
-/* interpreta o conteúdo lido: QR do próprio espelho ou código simples */
+/* interpreta o conteúdo lido: código simples ou QR de espelhos antigos */
 function aplicarLeitura(texto) {
   const bruto = String(texto || '').trim();
-  const m = bruto.match(/SKU:([^|]*)\|QTD:([^|]*)\|END:(.*)/i);
+  const m = bruto.match(/SKU:([^|]*)\|QTD:([^|]*)/i);
   if (m) {
     elSku.value = limparSku(m[1]);
     const q = soDigitos(m[2]);
     if (q) elQtd.value = q;
-    const e = m[3].trim().toUpperCase();
-    if (e) elEnd.value = e;
   } else {
     elSku.value = limparSku(bruto);
   }
@@ -2791,7 +2643,6 @@ function iniciar() {
   aplicarCfgNaTela();
   atualizarContadores();
 
-  elEnd.value = ler(K.end, '') || '';
   elCop.value = '1';
 
   escalarFolha();
@@ -2828,11 +2679,6 @@ function iniciar() {
       $('#faixa-teste').hidden = false;
     });
   }
-
-  /* biblioteca de QR: carrega em segundo plano e fica no cache offline */
-  carregarScript(URL_QRLIB)
-    .then(() => { qrLibPronta = true; atualizarPreview(); })
-    .catch(() => { qrLibPronta = false; folha.classList.add('sem-qr'); });
 
   /* o foco inicial vai para o SKU: pronto para o leitor do coletor */
   setTimeout(() => { try { elSku.focus(); } catch (e) {} }, 120);

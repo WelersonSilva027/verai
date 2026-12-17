@@ -4,7 +4,7 @@
    ========================================================================= */
 'use strict';
 
-const VERSAO = 'v2.0.0';
+const VERSAO = 'v2.1.0';
 const CACHE_APP = 'verai-app-' + VERSAO;
 const CACHE_CDN = 'verai-cdn-' + VERSAO;
 
@@ -24,7 +24,6 @@ const ARQUIVOS = [
 /* Recursos externos: fonte da interface, QR Code e leitor de código de barras */
 const CDN = [
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap',
-  'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
   'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'
 ];
 

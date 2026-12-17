@@ -1,7 +1,7 @@
 # VerAI
 
 Aplicativo de página única para gerar **espelhos de identificação de paletes** —
-uma folha **A4 em paisagem** com descrição, SKU, quantidade e endereço em letras
+uma folha **A4 em paisagem** com descrição, quantidade e **SKU** em letras
 grandes, para colar no palete.
 
 É **multiempresas**: cada aparelho guarda o nome da sua própria empresa, que sai
@@ -122,21 +122,20 @@ produtos fictícios para testar.
    A descrição aparece sozinha; se o SKU não existir na base, digite a descrição —
    ela é salva na base ao imprimir.
 2. **Quantidade** em unidades (teclado numérico, com os botões − e +).
-3. **Endereço** do palete.
-4. **Cópias**, se precisar de mais de uma folha igual.
-5. **🖨️ IMPRIMIR**.
+3. **Cópias**, se precisar de mais de uma folha igual.
+4. **🖨️ IMPRIMIR**.
 
 Na janela de impressão, confirme: **A4 · Paisagem · Margens: Nenhuma**.
 
-Depois de imprimir, o app limpa SKU, descrição e quantidade e **mantém o
-endereço**, pronto para o próximo palete da mesma rua.
+Depois de imprimir, o app limpa os campos e devolve o foco ao SKU, pronto para o
+próximo palete.
 
 ### Atalhos
 
 | Tecla | Ação |
 |---|---|
 | **Enter** no SKU | busca o produto e pula para a quantidade |
-| **Enter** no endereço | imprime |
+| **Enter** na quantidade | imprime |
 | **F2** | imprime |
 | **F4** | volta para o campo SKU |
 
@@ -145,9 +144,6 @@ endereço**, pronto para o próximo palete da mesma rua.
 O botão **📷** ao lado do SKU lê código de barras e QR Code pela câmera do
 aparelho — alternativa ao leitor do coletor. Exige HTTPS (ou localhost) e
 permissão de câmera no navegador.
-
-Cada espelho impresso leva um QR Code no canto. Ao lê-lo com a câmera, o app
-repõe SKU, quantidade e endereço daquele palete.
 
 ### Histórico e reimpressão
 
@@ -160,13 +156,16 @@ repõe SKU, quantidade e endereço daquele palete.
 
 ## 6. Validação
 
-A impressão só acontece com **SKU**, **descrição**, **quantidade maior que zero**
-e **endereço** preenchidos. O que faltar fica **destacado em vermelho** e nada é
+A impressão só acontece com **SKU**, **descrição** e **quantidade maior que
+zero** preenchidos. O que faltar fica **destacado em vermelho** e nada é
 impresso nem gravado no histórico.
 
 ---
 
 ## 7. A folha impressa
+
+Três blocos, de cima para baixo: **descrição**, **quantidade** e **SKU**. O SKU
+ocupa o maior bloco da folha, para ser lido de longe no corredor.
 
 - **A4 paisagem, uma página por cópia** — nunca quebra em duas.
 - **Margem de segurança de 5 mm** em todos os lados: nenhuma borda é cortada.
@@ -180,10 +179,8 @@ impresso nem gravado no histórico.
 
 | Opção | O que faz |
 |---|---|
-| Imprimir QR Code na folha | liga/desliga o QR do canto inferior direito |
 | Bipe ao ler código | som e vibração ao reconhecer um código pela câmera |
 | Salvar SKU novo automaticamente | grava na base, ao imprimir, o SKU que ainda não existe |
-| Manter o endereço após imprimir | limpa só SKU, descrição e quantidade |
 | **Atualizar aplicativo** | baixa de novo a versão publicada no servidor |
 
 Use **Atualizar aplicativo** depois de publicar uma versão nova no servidor: ele
